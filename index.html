@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low Tide</title>
+<meta name="claude:search" content="Low Tide is a retro pixel-art open-world crime game set on Pelican Key, a small island town with a highway, beach, docks and trailer park. You walk, steal cars, dodge the police's six-star wanted level, shoot, and run errands for a bait-shop owner, including chasing an ice cream van and flying a seaplane drop. It looks like fake-2D pixel art: a 3D world drawn at low resolution from a fixed angled camera, with outlines, purple shadows and a day/night cycle, in the spirit of classic top-down crime games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1e1628;font-family:"Pixelify Sans",system-ui,sans-serif;color:#fff}
+#view{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(30,22,40,.15),rgba(30,22,40,.75));transition:opacity .4s;cursor:pointer;padding:16px}
+#start.gone{opacity:0;pointer-events:none}
+.card{max-width:620px;width:100%;background:#1e1628;border:4px solid #1e1628;box-shadow:0 0 0 4px #ffd23a,10px 10px 0 4px rgba(0,0,0,.35);padding:28px 30px}
+h1{font-family:Silkscreen,"Pixelify Sans",monospace;font-size:52px;line-height:1.05;margin:0 0 6px;color:#ffd23a;text-shadow:4px 4px 0 #d2473f}
+.sub{margin:0 0 20px;font-size:18px;color:#bde9e4}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px;margin:0 0 22px}
+.keys b{color:#ffd23a;font-weight:600;white-space:nowrap}
+#loading{display:inline-block;font-size:22px;font-weight:700;background:#ffd23a;color:#1e1628;padding:10px 18px}
+#start:not(.ready) #loading{background:#3a3048;color:#bde9e4}
+.note{margin:14px 0 0;font-size:13px;color:#9c93b4}
+@media(max-width:560px){h1{font-size:36px}.keys{font-size:14px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+<div id="start">
+  <div class="card">
+    <h1>Low Tide</h1>
+    <p class="sub">Pelican Key. One highway, one beach, too many cops. Dale at the bait shop has work for you.</p>
+    <div class="keys">
+      <b>W A S D</b><span>Walk or drive</span>
+      <b>Mouse</b><span>Aim; click to punch or shoot</span>
+      <b>F</b><span>Get in or out of a car (or the seaplane)</span>
+      <b>Space</b><span>Handbrake; drop the crate from the plane</span>
+      <b>Shift</b><span>Run</span>
+      <b>Tab (hold)</b><span>Weapon wheel; 1–4 or scroll also switch</span>
+      <b>E</b><span>Next line of dialogue</span>
+      <b>M</b><span>Full map</span>
+      <b>OPEN</b><span>Green sign (door on the map): a shop you can walk into</span>
+      <b>Z / T</b><span>Zoom out / speed up the clock</span>
+    </div>
+    <span id="loading">Building the island…</span>
+    <p class="note">Keyboard and mouse. Sound starts on your first click.</p>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
