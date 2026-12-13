@@ -237,6 +237,115 @@ function mouseWorld(h = 1.1) {
   const o = ray.ray.origin, d = ray.ray.direction, t = (h - o.y) / d.y;
   return { x: o.x + d.x * t, z: o.z + d.z * t };
 }
+// --- touch: two floating thumbsticks and a few buttons ---------------------------------------------
+// Left stick walks (or, in a vehicle, points where to go); right stick aims and fires past half way.
+const touch = { on: false, move: null, aim: null, pinch: null, btns: {} };
+S.touch = touch;
+const STICK_R = 56;
+const stickVec = (s) => { const dx = s.x - s.ox, dy = s.y - s.oy, l = Math.hypot(dx, dy), m = Math.min(1, l / STICK_R); return l > 1 ? { x: (dx / l) * m, y: (dy / l) * m, m } : { x: 0, y: 0, m: 0 }; };
+function screenOf(x, y, z) {
+  const r = view.getBoundingClientRect(), v = new THREE.Vector3(x, y, z).project(cam);
+  return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+}
+function cycleWeapon(dirn = 1) {
+  const owned = ORDER.filter((w) => S.ammo[w] > 0);
+  S.weapon = owned[(owned.indexOf(S.weapon) + dirn + owned.length) % owned.length];
+}
+function touchUI() {
+  if (touch.on) return;
+  touch.on = true;
+  document.body.classList.add('touch');
+  const pad = document.createElement('div'), top = document.createElement('div');
+  pad.id = 'tpad'; top.id = 'ttop';
+  const mk = (id, label, down, up, into = pad) => {
+    const b = document.createElement('button');
+    b.className = 'tb'; b.id = 'tb-' + id; b.textContent = label;
+    b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); audioOn(); b.classList.add('on'); down(); }, { passive: false });
+    const end = (e) => { e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); up?.(); };
+    b.addEventListener('touchend', end, { passive: false }); b.addEventListener('touchcancel', end, { passive: false });
+    into.appendChild(b);
+    touch.btns[id] = b;
+  };
+  const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
+  mk('enter', 'GET IN', () => key('KeyF', true), () => key('KeyF', false));
+  mk('brake', 'BRAKE', () => key('Space', true), () => key('Space', false));
+  mk('weapon', 'WEAPON', () => cycleWeapon(1));
+  mk('map', 'MAP', () => key('KeyM', true), () => key('KeyM', false), top);
+  mk('zoom', 'ZOOM', () => key('KeyZ', true), () => key('KeyZ', false), top);
+  document.body.append(pad, top);
+}
+function updateTouchButtons() {
+  if (!touch.on) return;
+  const v = S.playerCar, b = touch.btns;
+  const show = (k, on) => { b[k].style.display = on ? '' : 'none'; };
+  b.enter.textContent = v ? 'GET OUT' : 'GET IN';
+  show('brake', !!v);
+  b.brake.textContent = v === S.plane ? (M.cur === 1 && M.step === 3 && M.hasPkg ? 'DROP' : 'SLOW') : 'BRAKE';
+  show('weapon', !v && ORDER.some((w) => w !== 'fist' && S.ammo[w] > 0));
+  b.map.textContent = S.bigMap ? 'CLOSE' : 'MAP';
+  show('zoom', !S.bigMap);
+}
+const tpos = (t) => ({ x: t.clientX, y: t.clientY });
+addEventListener('touchstart', (e) => {
+  touchUI();
+  audioOn();
+  e.preventDefault();
+  if (!S.started) { if (startEl.classList.contains('ready')) start(); return; }
+  if (S.bigMap) {
+    if (e.touches.length >= 2) { const [a, b] = e.touches; touch.pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: S.mapZoom }; }
+    else { const t = e.changedTouches[0]; touch.drag = { id: t.identifier, ...tpos(t) }; }
+    return;
+  }
+  if (M.lines.length && M.lineT > 0.3) nextLine();
+  for (const t of e.changedTouches) {
+    const p = tpos(t), left = p.x < innerWidth * 0.45;
+    if (left && !touch.move) touch.move = { id: t.identifier, ox: p.x, oy: p.y, ...p };
+    else if (!left && !touch.aim) touch.aim = { id: t.identifier, ox: p.x, oy: p.y, ...p };
+  }
+}, { passive: false });
+addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (S.bigMap) {
+    if (touch.pinch && e.touches.length >= 2) { const [a, b] = e.touches; S.mapZoom = clamp(touch.pinch.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / touch.pinch.d, 1, 6); return; }
+    for (const t of e.changedTouches) if (touch.drag && t.identifier === touch.drag.id) { const k = mapScale(); S.mapPan.x -= (t.clientX - touch.drag.x) / k; S.mapPan.z -= (t.clientY - touch.drag.y) / k; touch.drag.x = t.clientX; touch.drag.y = t.clientY; }
+    return;
+  }
+  for (const t of e.changedTouches) {
+    for (const k of ['move', 'aim']) {
+      const s = touch[k];
+      if (!s || s.id !== t.identifier) continue;
+      s.x = t.clientX; s.y = t.clientY;
+      // the base follows a thumb that strays too far, so the stick never runs out
+      const dx = s.x - s.ox, dy = s.y - s.oy, l = Math.hypot(dx, dy);
+      if (l > STICK_R * 1.6) { s.ox = s.x - (dx / l) * STICK_R * 1.6; s.oy = s.y - (dy / l) * STICK_R * 1.6; }
+    }
+  }
+}, { passive: false });
+const touchEnd = (e) => {
+  for (const t of e.changedTouches) {
+    if (touch.move?.id === t.identifier) touch.move = null;
+    if (touch.aim?.id === t.identifier) { touch.aim = null; mouse.down = false; }
+    if (touch.drag?.id === t.identifier) touch.drag = null;
+  }
+  if (e.touches.length < 2) touch.pinch = null;
+};
+addEventListener('touchend', touchEnd, { passive: false });
+addEventListener('touchcancel', touchEnd, { passive: false });
+/** the sticks feed the same inputs the keyboard and mouse do */
+function applyTouch() {
+  if (!touch.on) return null;
+  const mv = touch.move ? stickVec(touch.move) : null, am = touch.aim ? stickVec(touch.aim) : null;
+  const p = S.player;
+  if (!S.playerCar && am && am.m > 0.3) {
+    // aim: put the "mouse" a few metres out along the stick, so the crosshair and aiming code just work
+    const wx = rightG.x * am.x - fwdG.x * am.y, wz = rightG.z * am.x - fwdG.z * am.y, l = Math.hypot(wx, wz) || 1;
+    const q = screenOf(p.x + (wx / l) * 6, 1.1, p.z + (wz / l) * 6);
+    mouse.x = q.x; mouse.y = q.y;
+    mouse.down = am.m > 0.65;
+  } else if (touch.aim) mouse.down = false;
+  return mv;
+}
+
 function onScreen(x, z, m = 1.15) {
   const v = new THREE.Vector3(x, 1, z).project(cam);
   return Math.abs(v.x) < m && Math.abs(v.y) < m;
@@ -582,9 +691,20 @@ function updatePlayer(dt) {
   if (S.over || p.dead) { p.mx = p.mz = 0; return; }
   const up = keys.KeyW || keys.ArrowUp, dn = keys.KeyS || keys.ArrowDown, lf = keys.KeyA || keys.ArrowLeft, rt2 = keys.KeyD || keys.ArrowRight;
   const v = S.playerCar;
+  const stick = applyTouch();
   if (v) {
     p.x = v.x; p.z = v.z;
-    const th = (up ? 1 : 0) - (dn ? 1 : 0), st = (rt2 ? 1 : 0) - (lf ? 1 : 0);
+    let th = (up ? 1 : 0) - (dn ? 1 : 0), st = (rt2 ? 1 : 0) - (lf ? 1 : 0);
+    if (stick && stick.m > 0.2) {
+      // point where you want to go: steer towards it, and back up if it's behind you
+      const wx = rightG.x * stick.x - fwdG.x * stick.y, wz = rightG.z * stick.x - fwdG.z * stick.y;
+      const fx = v.fx, fz = v.fz, rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
+      let a = Math.atan2(wx * rx + wz * rz, wx * fx + wz * fz);
+      // almost straight behind: commit to one way round instead of flicking between full lock left and right
+      if (Math.abs(a) > 2.5 && touch.turn) a = touch.turn * Math.abs(a); else touch.turn = Math.sign(a) || 1;
+      if (v !== S.plane && Math.abs(a) > 2.2 && Math.abs(v.speed ?? 0) < 6) { th = -stick.m; st = clamp(-Math.sign(a) * (Math.PI - Math.abs(a)) * 2, -1, 1); }
+      else { th = stick.m * (Math.abs(a) > 1.6 && v !== S.plane ? 0.4 : 1); st = clamp(a * 2, -1, 1); }
+    }
     if (v === S.plane) v.step(dt, th, st);
     else {
       v.th = th; v.st = st; v.hb = !!keys.Space;
@@ -599,18 +719,23 @@ function updatePlayer(dt) {
     p.aim = null;
     return;
   }
-  const ix = (rt2 ? 1 : 0) - (lf ? 1 : 0), iy = (dn ? 1 : 0) - (up ? 1 : 0);
+  let ix = (rt2 ? 1 : 0) - (lf ? 1 : 0), iy = (dn ? 1 : 0) - (up ? 1 : 0);
+  const pushed = stick && stick.m > 0.15;
+  if (pushed) { ix = stick.x; iy = stick.y; }
   let mx = rightG.x * ix - fwdG.x * iy, mz = rightG.z * ix - fwdG.z * iy;
   const l = Math.hypot(mx, mz);
   if (l > 0) { mx /= l; mz /= l; }
   p.mx = mx; p.mz = mz;
-  p.speed = keys.ShiftLeft || keys.ShiftRight ? 5.8 : 3.4;
+  // a stick pushed all the way runs
+  p.speed = keys.ShiftLeft || keys.ShiftRight || (pushed && stick.m > 0.92) ? 5.8 : pushed ? 1.6 + 1.8 * Math.min(1, stick.m / 0.7) : 3.4;
   const mw = mouseWorld();
   let ax = mw.x - p.x, az = mw.z - p.z;
+  if (touch.on && !touch.aim) { ax = p.face.x; az = p.face.z; }
   const al = Math.hypot(ax, az) || 1;
   ax /= al; az /= al;
   p.weapon = S.weapon;
   p.aim = S.weapon !== 'fist' && !S.wheel ? { x: ax, z: az } : null;
+  if (touch.on && !touch.aim) p.aim = null; // gun down: face the way you walk
   S.cd -= dt;
   if (mouse.down && S.cd <= 0 && !S.wheel && !M.lines.length) {
     if (S.weapon === 'fist') { p.face = { x: ax, z: az }; punch(); S.cd = WEAP.fist.rate; }
@@ -1263,7 +1388,7 @@ function drawHUD() {
     txt(`${Math.round(S.plane.speed * 3.6)} km/h   alt ${Math.round(S.plane.alt)} m`, R, 196, 18, '#fff', 'right');
   }
   // minimap: turned to match the screen, so up on the map is up on the screen
-  const mr = small ? 64 : 92, mx = 18 + mr, my = h - 18 - mr;
+  const mr = touch.on ? 54 : small ? 64 : 92, mx = 18 + mr, my = touch.on ? 18 + mr : h - 18 - mr;
   const sc = 1.25 * (mr / 92);
   hud.save();
   hud.beginPath(); hud.arc(mx, my, mr, 0, Math.PI * 2); hud.closePath();
@@ -1293,7 +1418,7 @@ function drawHUD() {
   if (S.plane && !S.plane.crashed && M.cur === 1 && M.step < 3) { const q = toMap(S.plane.x, S.plane.z); blip(q[0], q[1], 'plane'); }
   playerArrow(mx, my, 1);
   hud.lineWidth = 4; hud.strokeStyle = '#1e1628'; hud.beginPath(); hud.arc(mx, my, mr, 0, Math.PI * 2); hud.stroke();
-  txt('M  map', mx + mr - 6, my - mr + 4, 13, '#fff', 'left', 500);
+  if (!touch.on) txt('M  map', mx + mr - 6, my - mr + 4, 13, '#fff', 'left', 500);
   // objective and dialogue
   const cx = w / 2;
   if (M.lines.length) {
@@ -1305,12 +1430,13 @@ function drawHUD() {
     hud.fillStyle = '#ffd23a'; hud.fillRect(bx, by, 6, bh);
     txt(who, bx + 20, by + 30, 20, '#ffd23a', 'left', 700);
     ls.forEach((l, i) => txt(l, bx + 20, by + 58 + i * 26, 20, '#fff', 'left', 500));
-    txt('E / click', bx + bw - 14, by + bh - 10, 14, '#b8b0d0', 'right', 500);
+    txt(touch.on ? 'tap' : 'E / click', bx + bw - 14, by + bh - 10, 14, '#b8b0d0', 'right', 500);
   } else if (M.objective) {
-    const ls = wrap(M.objective, Math.min(640, w - 260), 22);
+    const ls = wrap(M.objective, Math.min(640, w - (w < 520 ? 40 : 260)), 22);
     ls.forEach((l, i) => txt(l, cx, h - 40 - (ls.length - 1 - i) * 28 - (small ? 150 : 0), 22, '#ffe9a0', 'center'));
   } else if (M.cur === null && M.done < 2 && S.time < 25) {
-    txt("Dale has work for you at Pruitt's Bait & Tackle (D on the map).", cx, h - 40 - (small ? 150 : 0), 20, '#ffe9a0', 'center', 500);
+    const ls = wrap("Dale has work for you at Pruitt's Bait & Tackle (D on the map).", Math.min(640, w - 40), 20);
+    ls.forEach((l, i) => txt(l, cx, h - 40 - (ls.length - 1 - i) * 26 - (small ? 150 : 0), 20, '#ffe9a0', 'center', 500));
   }
   if (M.cur === 0 && M.step === 4) {
     txt('Nerve', cx - 110, 80, 18, '#fff', 'right');
@@ -1325,7 +1451,7 @@ function drawHUD() {
   // toasts
   S.toasts.slice(-4).forEach((t, i) => {
     const ls = wrap(t.t, Math.min(420, w - 40), 18);
-    ls.forEach((l, j) => txt(l, 20, 36 + i * 30 + j * 22, 18, '#fff', 'left', 500));
+    ls.forEach((l, j) => txt(l, 20, (touch.on ? (w < 520 ? 236 : 2 * mr + 56) : 36) + i * 30 + j * 22, 18, '#fff', 'left', 500));
   });
   // big words
   const big = S.over ?? S.banner;
@@ -1351,8 +1477,28 @@ function drawHUD() {
     });
   }
   if (S.bigMap) { drawBigMap(w, h); return; }
+  if (touch.on) {
+    const pad = (s, label) => {
+      const ox = s ? s.ox : null, oy = s ? s.oy : null;
+      if (!s) return;
+      hud.globalAlpha = 0.5; hud.fillStyle = '#1e1628'; hud.beginPath(); hud.arc(ox, oy, STICK_R, 0, Math.PI * 2); hud.fill();
+      hud.globalAlpha = 0.8; hud.lineWidth = 3; hud.strokeStyle = '#fff'; hud.stroke();
+      const v = stickVec(s);
+      hud.globalAlpha = 0.9; hud.fillStyle = label === 'aim' && v.m > 0.65 ? '#ff6a4a' : '#ffd23a';
+      hud.beginPath(); hud.arc(ox + v.x * STICK_R, oy + v.y * STICK_R, 24, 0, Math.PI * 2); hud.fill();
+      hud.globalAlpha = 1;
+    };
+    pad(touch.move, 'move'); pad(touch.aim, 'aim');
+    // hints where the sticks go, until you've used them
+    if (!touch.used && S.time < 40) {
+      const hy = h - (w < 520 ? 130 : 60);
+      txt('drag here to move', w * 0.22, hy, 16, 'rgba(255,255,255,0.75)', 'center', 500);
+      txt(w < 520 ? 'drag here to aim' : 'drag here to aim · push far to fire', w * 0.72, hy, 16, 'rgba(255,255,255,0.75)', 'center', 500);
+    }
+    if (touch.move || touch.aim) touch.used = true;
+  }
   // crosshair and hit marker
-  if (!S.playerCar && S.weapon !== 'fist' && !S.wheel) {
+  if (!S.playerCar && S.weapon !== 'fist' && !S.wheel && (!touch.on || touch.aim)) {
     hud.strokeStyle = '#fff'; hud.lineWidth = 2;
     const X = mouse.x, Y = mouse.y;
     hud.beginPath(); hud.moveTo(X - 10, Y); hud.lineTo(X - 4, Y); hud.moveTo(X + 4, Y); hud.lineTo(X + 10, Y); hud.moveTo(X, Y - 10); hud.lineTo(X, Y - 4); hud.moveTo(X, Y + 4); hud.lineTo(X, Y + 10); hud.stroke();
@@ -1366,10 +1512,12 @@ function drawHUD() {
 
 // --- start and loop ------------------------------------------------------------------------------
 const startEl = document.getElementById('start');
+const COARSE = matchMedia('(pointer: coarse)').matches;
+if (COARSE) document.body.classList.add('coarse');
 function start() {
   S.started = true;
   startEl.classList.add('gone');
-  toast('WASD to walk, mouse to aim and punch. F gets in and out of cars.', 7);
+  toast(touch.on ? 'Left thumb moves, right thumb aims and fires. GET IN takes a car.' : 'WASD to walk, mouse to aim and punch. F gets in and out of cars.', 7);
 }
 
 async function init() {
@@ -1404,7 +1552,7 @@ async function init() {
   // traffic spawned far away at first; pull some closer so the start isn't empty
   last = performance.now();
   requestAnimationFrame(frame);
-  document.getElementById('loading').textContent = 'Click to play';
+  document.getElementById('loading').textContent = COARSE ? 'Tap to play' : 'Click to play';
   startEl.classList.add('ready');
 }
 
@@ -1470,6 +1618,7 @@ function tick(dt) {
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCam);
   drawHUD();
+  updateTouchButtons();
 }
 
 init().catch((e) => {

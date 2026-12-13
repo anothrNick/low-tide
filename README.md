@@ -18,6 +18,18 @@ A retro, top-down open-world crime game on Pelican Key, a small island off Port 
 | M | Full map |
 | Z / T | Zoom in or out / speed up the clock |
 
+On a phone or tablet the game switches to touch controls. Sideways works best.
+
+| Touch | Does |
+| --- | --- |
+| Left thumb, drag | Walk (push all the way to run). In a car, point where you want to go |
+| Right thumb, drag | Aim; push far to punch or shoot |
+| GET IN / GET OUT | Get in or out of a car or the seaplane |
+| BRAKE | Handbrake; drops the crate from the plane |
+| WEAPON | Switch weapon |
+| MAP / ZOOM | Full map (drag to pan, pinch to zoom) / zoom the view |
+| Tap | Next line of dialogue |
+
 ## Run locally
 
 ```bash

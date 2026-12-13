@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Low Tide</title>
 <meta name="claude:search" content="Low Tide is a retro pixel-art open-world crime game set on Pelican Key, a small island town with a highway, beach, docks and trailer park. You walk, steal cars, dodge the police's six-star wanted level, shoot, and run errands for a bait-shop owner, including chasing an ice cream van and flying a seaplane drop. It looks like fake-2D pixel art: a 3D world drawn at low resolution from a fixed angled camera, with outlines, purple shadows and a day/night cycle, in the spirit of classic top-down crime games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +14,7 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#1e1628;font-family:"Pixelify Sans",system-ui,sans-serif;color:#fff}
+html,body{margin:0;height:100%;overflow:hidden;background:#1e1628;font-family:"Pixelify Sans",system-ui,sans-serif;color:#fff;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #view{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
 #hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(30,22,40,.15),rgba(30,22,40,.75));transition:opacity .4s;cursor:pointer;padding:16px}
@@ -24,7 +27,19 @@ h1{font-family:Silkscreen,"Pixelify Sans",monospace;font-size:52px;line-height:1
 #loading{display:inline-block;font-size:22px;font-weight:700;background:#ffd23a;color:#1e1628;padding:10px 18px}
 #start:not(.ready) #loading{background:#3a3048;color:#bde9e4}
 .note{margin:14px 0 0;font-size:13px;color:#9c93b4}
-@media(max-width:560px){h1{font-size:36px}.keys{font-size:14px}}
+@media(max-width:560px){h1{font-size:36px}.keys{font-size:14px}.card{padding:20px}}
+@media(max-height:420px){.note,.sub{display:none}h1{margin-bottom:10px}}
+@media(max-height:520px){h1{font-size:32px}.sub{margin-bottom:10px;font-size:15px}.keys{font-size:13px;gap:3px 12px;margin-bottom:12px}.card{padding:16px 20px}}
+/* touch: the keyboard list swaps for the touch one, and the buttons sit on the right */
+.tkeys{display:none}
+body.coarse .keys:not(.tkeys){display:none}
+body.coarse .tkeys{display:grid}
+#tpad{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:10px;align-items:flex-end;pointer-events:none}
+#ttop{position:absolute;left:calc(140px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));display:flex;gap:8px;pointer-events:none}
+.tb{pointer-events:auto;font:700 15px "Pixelify Sans",system-ui,sans-serif;color:#1e1628;background:#ffd23a;border:3px solid #1e1628;box-shadow:3px 3px 0 rgba(0,0,0,.35);padding:10px 14px;min-width:92px;touch-action:none;opacity:.9}
+.tb.on{background:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.35)}
+#tb-enter{font-size:18px;padding:16px 16px;min-width:112px}
+#tb-map,#tb-zoom{background:#bde9e4;font-size:13px;padding:7px 10px;min-width:64px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -47,8 +62,17 @@ h1{font-family:Silkscreen,"Pixelify Sans",monospace;font-size:52px;line-height:1
       <b>OPEN</b><span>Green sign (door on the map): a shop you can walk into</span>
       <b>Z / T</b><span>Zoom in or out / speed up the clock</span>
     </div>
+    <div class="keys tkeys">
+      <b>Left thumb</b><span>Walk (push all the way to run), or steer: point where to go</span>
+      <b>Right thumb</b><span>Aim; push far to punch or shoot</span>
+      <b>GET IN</b><span>Get in or out of a car (or the seaplane)</span>
+      <b>BRAKE</b><span>Handbrake; drop the crate from the plane</span>
+      <b>WEAPON</b><span>Switch weapon</span>
+      <b>Tap</b><span>Next line of dialogue</span>
+      <b>OPEN</b><span>Green sign (door on the map): a shop you can walk into</span>
+    </div>
     <span id="loading">Building the island…</span>
-    <p class="note">Keyboard and mouse. Sound starts on your first click.</p>
+    <p class="note">Keyboard and mouse, or touch. Sound starts on your first click or tap. Phones play best sideways.</p>
   </div>
 </div>
 <script type="module" src="js/main.js"></script>
