@@ -16,7 +16,7 @@ A retro, top-down open-world crime game on Pelican Key, a small island off Port 
 | Tab (hold) | Weapon wheel; 1–4 or scroll also switch |
 | E | Next line of dialogue |
 | M | Full map |
-| Z / T | Zoom out / speed up the clock |
+| Z / T | Zoom in or out / speed up the clock |
 
 ## Run locally
 

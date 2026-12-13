@@ -121,7 +121,7 @@ Object.assign(S, {
   cars: [], people: [], debris: [], pickups: [], toasts: [], time: 0, hour: 15.5, night: false,
   tint: new THREE.Color(1, 1, 1), focus: { x: 0, z: 0 }, money: 120, stars: 0, pts: 0, unseen: 99, lastSeen: { x: 0, z: 0 },
   ammo: { fist: Infinity }, weapon: 'fist', playerCar: null, shake: 0, hitmark: 0, arrest: 0, over: null, cd: 0,
-  started: false, wheel: false, zoomOut: false, crimeT: 0, bigMap: false, mapZoom: 1, mapPan: { x: 0, z: 45 },
+  started: false, wheel: false, zoomOut: true, crimeT: 0, bigMap: false, mapZoom: 1, mapPan: { x: 0, z: 45 },
 });
 window.LT = S; // handy for poking at from the console
 
