@@ -2,7 +2,7 @@
 
 A retro, top-down open-world crime game on Pelican Key, a small island off Port Meridian. It runs in the browser with Three.js and has no build step.
 
-**Play:** https://anothrnick.github.io/low-tide/
+**Play:** https://sjostrom.io/low-tide/
 
 ## Controls
 
