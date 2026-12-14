@@ -3,6 +3,7 @@
 import { THREE, T, Geo, vcMat, shadowOnly, spriteCaster, hexCut, snapTo, mulberry, rnd, pick, clamp, camQ } from './core.js';
 import * as PIX from './pix.js';
 import * as P from './props.js';
+import { mainLand, mainF, buildMainland, drawMainlandMap } from './mainland.js';
 
 export const XS = [-225, -135, -45, 45, 135, 225];
 export const HWH = 8, STH = 4, NZ = -48, SZ = 42, BR = 430;
@@ -35,13 +36,30 @@ export function isLand(x, z) {
   if (W.warped) z -= TW(x);
   if (Math.abs(x) < 345 && z > coastN(x) && z < coastS(x)) return true;
   if (x > cityShore(z) && x < CITY.x1 && z > CITY.z0 && z < CITY.z1) return true;
+  if (mainLand(x, z)) return true;
   return Math.hypot(x - SANDBAR.x, z - SANDBAR.z) < SANDBAR.r;
 }
 export function walkable(x, z) {
   if (isLand(x, z)) return true;
   if (W.warped) z -= TW(x);
-  for (const w of W.walk) if (x >= w[0] && x <= w[2] && z >= w[1] && z <= w[3]) return true;
+  const list = walkCell(x, z);
+  if (list) for (const w of list) if (x >= w[0] && x <= w[2] && z >= w[1] && z <= w[3]) return true;
   return false;
+}
+// walkways (docks, piers, bridge decks) looked up by a 20 m grid
+let _wn = -1;
+const _wg = new Map();
+function walkCell(x, z) {
+  if (_wn !== W.walk.length) {
+    _wn = W.walk.length;
+    _wg.clear();
+    for (const w of W.walk) for (let i = Math.floor(w[0] / 20); i <= Math.floor(w[2] / 20); i++) for (let j = Math.floor(w[1] / 20); j <= Math.floor(w[3] / 20); j++) {
+      const k = i * 7919 + j;
+      if (!_wg.has(k)) _wg.set(k, []);
+      _wg.get(k).push(w);
+    }
+  }
+  return _wg.get(Math.floor(x / 20) * 7919 + Math.floor(z / 20));
 }
 export const isBeach = (x, z) => (W.warped ? z - TW(x) : z) > beachZ(x) && isLand(x, z);
 
@@ -199,9 +217,11 @@ function link(a, b, k) {
   W.kind[b + '>' + a] = k;
   W.edges.push({ a, b, k });
 }
-export const half = (k) => (k === 'hw' ? HWH : STH);
-export const lanes = (a, b) => (W.kind[a + '>' + b] === 'hw' ? [2.75, 6.25] : [2]);
-export const speedOf = (a, b) => (W.kind[a + '>' + b] === 'hw' ? 17 : 11);
+// hw four-lane highway, st town street, rd rural two-lane, dt dirt road
+const HALF = { hw: HWH, st: STH, rd: 4.5, dt: 3.2 }, LANES = { hw: [2.75, 6.25], st: [2], rd: [2.2], dt: [1.5] }, SPEED = { hw: 17, st: 11, rd: 15, dt: 8 };
+export const half = (k) => HALF[k] ?? STH;
+export const lanes = (a, b) => LANES[W.kind[a + '>' + b]] ?? [2];
+export const speedOf = (a, b) => SPEED[W.kind[a + '>' + b]] ?? 11;
 export function dir(a, b) {
   const A = W.nodes[a], B = W.nodes[b], l = Math.hypot(B.x - A.x, B.z - A.z);
   return { x: (B.x - A.x) / l, z: (B.z - A.z) / l };
@@ -231,20 +251,30 @@ export function nearestNode(x, z, filter) {
 }
 /** shortest road route from node a to node b, as node ids (not including a) */
 export function route(a, b) {
-  const dist = { [a]: 0 }, prev = {}, open = new Set([a]);
-  while (open.size) {
-    let u = null, ud = 1e18;
-    for (const id of open) if (dist[id] < ud) { ud = dist[id]; u = id; }
-    open.delete(u);
+  const dist = new Map([[a, 0]]), prev = new Map(), done = new Set(), h = [[0, a]];
+  const push = (e) => { h.push(e); let i = h.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (h[q][0] <= h[i][0]) break; [h[q], h[i]] = [h[i], h[q]]; i = q; } };
+  const pop = () => {
+    const top = h[0], last = h.pop();
+    if (h.length) {
+      h[0] = last;
+      for (let i = 0; ;) { const l = 2 * i + 1, rr = l + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (rr < h.length && h[rr][0] < h[m][0]) m = rr; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; }
+    }
+    return top;
+  };
+  while (h.length) {
+    const [d, u] = pop();
+    if (done.has(u)) continue;
+    done.add(u);
     if (u === b) break;
-    for (const v of W.nodes[u].nbrs) {
-      const nd = ud + Math.hypot(W.nodes[u].x - W.nodes[v].x, W.nodes[u].z - W.nodes[v].z);
-      if (dist[v] === undefined || nd < dist[v]) { dist[v] = nd; prev[v] = u; open.add(v); }
+    const U = W.nodes[u];
+    for (const v of U.nbrs) {
+      const V = W.nodes[v], nd = d + Math.hypot(U.x - V.x, U.z - V.z);
+      if (!dist.has(v) || nd < dist.get(v)) { dist.set(v, nd); prev.set(v, u); push([nd, v]); }
     }
   }
   const out = [];
   let c = b;
-  while (c !== a && c !== undefined) { out.unshift(c); c = prev[c]; }
+  while (c !== a && c !== undefined) { out.unshift(c); c = prev.get(c); }
   return c === a ? out : [];
 }
 /** the road edge nearest a point, directed the way the heading (fx, fz) points */
@@ -449,19 +479,23 @@ export function buildWorld(sc) {
   buildBlocks();
   buildStreetProps();
   buildCity();
+  buildMainland({ W, G, WG, C, WALLS, ROOFS, DOORS, chain, ribbon, lineAlong, wallAlong, occupy, free, rect, obb, circle, addSprite, bld, houseAt, trailer, lot, boat, sign, lamp, palmAt, ring, half });
   buildWaterfront();
   buildBeach();
   buildTrees();
   buildLoops();
   buildWires();
 
-  scene.add(G.mesh());
+  const ground = G.mesh();
+  scene.add(ground);
+  G.p = G.n = G.c = G.f = [];
   const wm = WG.mesh(W.windowMat, false);
   WG.built = wm.geometry;
   scene.add(wm);
   const proxies = PG.mesh(shadowOnly);
   proxies.receiveShadow = false;
   scene.add(proxies);
+  PG.p = PG.n = PG.c = PG.f = [];
   // pools of lamp light, switched on at night
   const pg = new THREE.BufferGeometry(), pos = [], uv = [];
   for (const [x, z] of W.pools) {
@@ -477,9 +511,38 @@ export function buildWorld(sc) {
   scene.add(W.poolMesh);
   Geo.bend = false;
   bendWorld(n0);
+  // the world is big now: cut the merged meshes into tiles so only what's near the camera is drawn
+  tileMesh(ground); tileMesh(proxies);
   P.finishProps();
   W.minimap = makeMinimap();
   return W;
+}
+
+function tileMesh(mesh, size = 128) {
+  const g = mesh.geometry, Pa = g.attributes.position.array, Na = g.attributes.normal.array, Ca = g.attributes.color.array, Fa = g.attributes.pat.array;
+  const buckets = new Map();
+  for (let t = 0; t < Pa.length / 9; t++) {
+    const cx = (Pa[t * 9] + Pa[t * 9 + 3] + Pa[t * 9 + 6]) / 3, cz = (Pa[t * 9 + 2] + Pa[t * 9 + 5] + Pa[t * 9 + 8]) / 3;
+    const k = Math.floor(cx / size) * 1000 + Math.floor(cz / size);
+    let b = buckets.get(k);
+    if (!b) buckets.set(k, (b = []));
+    b.push(t);
+  }
+  scene.remove(mesh);
+  for (const tris of buckets.values()) {
+    const n = tris.length * 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = new Float32Array(n * 3), f = new Float32Array(n);
+    tris.forEach((t, i) => { p.set(Pa.subarray(t * 9, t * 9 + 9), i * 9); nn.set(Na.subarray(t * 9, t * 9 + 9), i * 9); c.set(Ca.subarray(t * 9, t * 9 + 9), i * 9); f.set(Fa.subarray(t * 3, t * 3 + 3), i * 3); });
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    bg.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+    bg.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    bg.setAttribute('pat', new THREE.BufferAttribute(f, 1));
+    bg.computeBoundingSphere();
+    const m = new THREE.Mesh(bg, mesh.material);
+    m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow;
+    scene.add(m);
+  }
+  g.dispose();
 }
 
 function buildLand() {
@@ -1254,7 +1317,11 @@ function buildCity() {
   G.box(x0 - 2, -0.6, 0, 2.5, 1.4, z1 - z0, 0x8d8a94);
   G.box(x1 + 1, -0.6, 0, 2, 1.4, z1 - z0, 0x8d8a94);
   for (const zz of [z0, z1]) G.box((x0 + x1) / 2, -0.6, zz, x1 - x0 + 6, 1.4, 2, 0x8d8a94);
-  for (const zz of [z0 + 0.5, z1 - 0.5]) { G.box((x0 + x1) / 2, 0.5, zz, x1 - x0, 1, 0.2, 0x6b6a72); rect(x0, zz - 0.15, x1, zz + 0.15); }
+  for (const zz of [z0 + 0.5, z1 - 0.5]) {
+    // the north rail breaks where the bridge to the mainland leaves (x = 600)
+    const runs = zz < 0 ? [[x0, 594], [606, x1]] : [[x0, x1]];
+    for (const [a, b] of runs) { G.box((a + b) / 2, 0.5, zz, b - a, 1, 0.2, 0x6b6a72); rect(a, zz - 0.15, b, zz + 0.15); }
+  }
   G.box(x1 - 0.5, 0.5, 0, 0.2, 1, z1 - z0, 0x6b6a72); rect(x1 - 0.65, z0, x1 - 0.35, z1);
   // the promenade along the water
   for (const [za, zb] of [[z0 + 1, -8.8], [8.8, z1 - 1]]) {
@@ -1413,11 +1480,11 @@ function bendWorld(n0) {
 // --- the highway out of town: straight down Main Street, then it sweeps out over the water ----------
 // east it bows south over the channel and comes back level to meet the city boulevard;
 // west it bends north and runs out to the barrier at the end of the old bridge
-const HW_END = -432, HE_X = 440;
+const HW_END = -560, HE_X = 440;
 const sstep = (t) => t * t * (3 - 2 * t);
 export function HZ(x) {
   if (x > 300 && x < HE_X) return 18 * (1 - Math.cos((2 * Math.PI * (x - 300)) / (HE_X - 300))) / 2;
-  if (x < -300) return -28 * sstep(Math.min(1, (-300 - x) / (-300 - HW_END)));
+  if (x < -300) return -28 * sstep(Math.min(1, (-300 - x) / 132));
   return 0;
 }
 const hwPts = (xa, xb, step = 2) => {
@@ -1458,13 +1525,13 @@ function drawHighwayCurves() {
     for (const o of [-4.5, 4.5]) lineAlong(pts, o, C.line, true);
     for (const o of [-7.5, 7.5]) lineAlong(pts, o, C.line, false);
     // the raised median, curb and grass, stopping short of the city junction and the barrier
-    const med = pts.filter((p) => Math.abs(p[0]) > 301 && Math.abs(p[0] - xEnd) > 1.5);
+    const med = pts.filter((p) => Math.abs(p[0]) > 301 && (s < 0 || Math.abs(p[0] - xEnd) > 1.5));
     ribbon(med, -1.1, 1.1, 0.2, 0xd8d3c6);
     ribbon(med, -0.9, 0.9, 0.205, C.grass);
     for (const o of [-1.1, 1.1]) wallAlong(med, o, 0.03, 0.2, 0xd8d3c6);
     for (const p of pts) occupy(p[0] - HWH - 3, p[1] - HWH - 3, p[0] + HWH + 3, p[1] + HWH + 3);
     // the bridge: a deck with rails over the water, on piers
-    const deck = pts.filter((p) => Math.abs(p[0]) >= 300);
+    const deck = pts.filter((p) => Math.abs(p[0]) >= 300 && (s > 0 || mainF(p[0], p[1]) < 7));
     for (const o of [-8.2, 8.2]) wallAlong(deck, o, -0.8, 0.02, 0xa29fa8);
     ribbon(deck, -8.2, 8.2, 0.015, 0xa29fa8);
     let acc = 0;
@@ -1484,13 +1551,6 @@ function drawHighwayCurves() {
     }
     // street lamps down the middle
     for (let k = 25; k < deck.length - 6; k += 25) { const [x, z] = deck[k]; lamp(x, z, [[0, 1], [0, -1]]); }
-    if (s < 0) {
-      // the barrier where the old bridge ends
-      const [ex, ez] = pts[pts.length - 1], [px, pz] = pts[pts.length - 2], l = Math.hypot(ex - px, ez - pz), dx = (ex - px) / l, dz = (ez - pz) / l, yaw = Math.atan2(dx, dz);
-      const bx = ex + dx * 1, bz = ez + dz * 1;
-      for (let k = -3; k <= 3; k++) G.box(bx - dz * k * 2.2, 0.6, bz + dx * k * 2.2, 1.8, 1.2, 0.5, k % 2 ? 0xd2473f : C.white, yaw);
-      obb(bx, bz, 8.6, 0.5, yaw);
-    }
   }
 }
 function backStreetNodes(pre, f, i, stops) {
@@ -1693,10 +1753,11 @@ function buildCrescents() {
 }
 
 // --- the minimap picture: one pixel is two metres ------------------------------------------------
-export const MAP = { x0: -480, z0: -300, w: 660, h: 300, s: 0.5 };
+export const MAP = { x0: -1180, z0: -1220, w: 1150, h: 780, s: 0.5 };
 function makeMinimap() {
   const c = PIX.canvas(MAP.w, MAP.h), g = c.getContext('2d');
   g.fillStyle = '#2a9fa0'; g.fillRect(0, 0, MAP.w, MAP.h);
+  drawMainlandMap(g, MAP, TW);
   const X = (x) => (x - MAP.x0) * MAP.s, Z = (z) => (z - MAP.z0) * MAP.s;
   for (let px = 0; px < MAP.w; px++) {
     const x = px / MAP.s + MAP.x0;

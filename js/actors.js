@@ -748,7 +748,7 @@ export class Person {
     const off = -this.lie * 1.05;
     this.pool = new THREE.Mesh(POOL_GEO, POOL_MAT);
     // the highway medians are a raised kerb, so a body there bleeds onto its top
-    const gy = this.x > -432 && this.x < 440 && Math.abs(this.z - TW(this.x) - HZ(this.x)) < 1.15 ? 0.215 : 0.04;
+    const gy = this.x > -561 && this.x < 440 && Math.abs(this.z - TW(this.x) - HZ(this.x)) < 1.15 ? 0.215 : 0.04;
     this.pool.position.set(this.x + rightG.x * off, gy + Math.random() * 0.01, this.z + rightG.z * off);
     this.pool.rotation.y = rnd(0, Math.PI);
     this.pool.userData = { s: rnd(0.8, 1.25), k: rnd(0.55, 0.85) };

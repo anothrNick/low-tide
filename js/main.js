@@ -209,7 +209,7 @@ addEventListener('mousemove', (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
 });
 let mapDrag = false;
-const MAPF = { cx: 185, cz: 15, w: 1310, h: 420 };
+const MAPF = { cx: -30, cz: -440, w: 2300, h: 1560 };
 const mapScale = () => Math.min((innerWidth - 40) / MAPF.w, (innerHeight - 120) / MAPF.h) * S.mapZoom;
 addEventListener('mouseup', () => { mapDrag = false; });
 addEventListener('mousedown', (e) => {
@@ -1039,9 +1039,17 @@ function manage(dt) {
   mgrT = 0.5;
   const f = S.focus;
   const traffic = S.cars.filter((c) => c.driver === 'ai' && !c.removed).length;
-  for (let i = traffic; i < 24; i += 4) spawnTraffic();
+  // as many cars as the roads nearby can carry: busy in town, a few out on the country roads
+  let roadLen = 0;
+  for (const e of nearEdges()) { const A = W.nodes[e.a], B = W.nodes[e.b]; roadLen += Math.hypot(B.x - A.x, B.z - A.z) * (e.k === 'hw' ? 1.6 : e.k === 'dt' ? 0.5 : 1); }
+  const want = Math.round(clamp(roadLen / 70, 4, 24));
+  for (let i = traffic; i < want; i += 4) spawnTraffic();
   const peds = S.people.filter((p) => p.kind === 'ped' && !p.dead).length;
-  for (let i = peds; i < 42; i += 6) spawnPed();
+  // as many people as the paths nearby can hold: a crowd in town, a handful at a pier
+  let walkPts = 0;
+  for (const L of W.loops) for (const p of L.pts) if (Math.abs(p[0] - f.x) < 110 && Math.abs(p[1] - f.z) < 110) walkPts++;
+  const pedWant = Math.min(42, Math.round(walkPts * 0.3));
+  for (let i = peds; i < pedWant; i += 6) spawnPed();
   if (S.stars > 0) {
     const want = [0, 1, 1, 2, 3, 4, 5][S.stars];
     const active = S.cars.filter((c) => c.driver === 'cop' && !c.dead && !c.removed).length;
@@ -1349,7 +1357,7 @@ function drawBigMap(w, h) {
   hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 2.5; hud.strokeStyle = '#1e1628'; hud.stroke(); hud.restore();
   hud.restore();
   hud.lineWidth = 4; hud.strokeStyle = '#ffd23a'; hud.strokeRect(frx - 2, fry - 2, fw + 4, fh + 4);
-  txt('PELICAN KEY  ·  PORT MERIDIAN', w / 2, 46, 30, '#ffd23a', 'center', 700);
+  txt('MERIDIAN COUNTY', w / 2, 46, 30, '#ffd23a', 'center', 700);
   const legend = [['dale', 'Dale'], ['goal', 'Objective'], ['gun', 'Weapon'], ['health', 'Health'], ['door', 'Walk-in shop'], ['cop', 'Police']];
   const step = Math.min(120, (w - 20) / legend.length);
   let lx = w / 2 - (legend.length * step) / 2 + 10;

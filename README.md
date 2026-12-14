@@ -4,6 +4,16 @@ A retro, top-down open-world crime game on Pelican Key, a small island off Port 
 
 **Play:** https://sjostrom.io/low-tide/
 
+## The map
+
+Meridian County wraps round a bay. Pelican Key sits in the middle, joined by bridges to Port Meridian in the east and to the mainland in the west. The Bayshore Highway runs along the north shore and links the two.
+
+- **Sawgrass Bayou** (west): swamp ponds, cypress, an airboat dock, a fish camp
+- **Hollis Farms and the orange groves** (north-west): fields, barns, silos, a packing house
+- **Wrenfield** (north): a small town on Lake Wren, with a river running down to the bay
+- **Pine Hollow Forest** (north-east): pine woods, a campground, a fire tower, a sawmill, the airfield
+- **Pelican Point** (bay shore): a lighthouse, a crab shack, a fishing pier, an RV park and a beach nearby
+
 ## Controls
 
 | Key | Action |
@@ -44,6 +54,7 @@ Then open http://localhost:8765.
 - `js/core.js`: the renderer, materials and geometry builder
 - `js/pix.js`: the procedural pixel-art sprites (people, plants, signs)
 - `js/world.js`: the island, the city, the roads, the collisions and the minimap
+- `js/mainland.js`: the mainland round the bay: its coastline, lake, river, swamp, towns and country roads
 - `js/actors.js`: cars, people, the seaplane and their AI
 - `js/props.js`: breakable street furniture, windows and decals
 - `js/main.js`: the game loop, the player, crime, the missions and the HUD

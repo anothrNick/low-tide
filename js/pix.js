@@ -574,6 +574,137 @@ export function bush(v) {
   });
 }
 
+// --- mainland plants ----------------------------------------------------------------------------
+const PINE = [[0.5, 0.66, 0.34], [0.33, 0.52, 0.3], [0.2, 0.38, 0.27], [0.11, 0.25, 0.22]];
+const CYP = [[0.62, 0.72, 0.34], [0.45, 0.58, 0.3], [0.3, 0.44, 0.26], [0.18, 0.3, 0.22]];
+const MOSS = [[0.74, 0.76, 0.66], [0.58, 0.62, 0.54]];
+const GREY = [[0.72, 0.68, 0.62], [0.55, 0.5, 0.46], [0.38, 0.34, 0.33]];
+/** a trunk from (x, y0) up to y1, w canvas pixels wide at the base, shaded from the left */
+function trunk(g, cx, y0, y1, w0, w1, cols, wob = 0, seed = 0) {
+  for (let y = Math.round(y1); y <= y0; y++) {
+    const t = (y0 - y) / (y0 - y1), w = Math.max(2, Math.round(w0 + (w1 - w0) * t)), x = Math.round(cx + Math.sin(t * 4 + seed) * wob - w / 2);
+    g.fillStyle = css(cols[1]); g.fillRect(x, y, w, 1);
+    g.fillStyle = css(cols[0]); g.fillRect(x, y, Math.max(1, w >> 2), 1);
+    g.fillStyle = css(cols[2]); g.fillRect(x + w - Math.max(1, w >> 2), y, Math.max(1, w >> 2), 1);
+  }
+}
+/** a tall flatwoods pine: a long bare trunk with a few stubs and a puffy crown on top */
+export function pine(v) {
+  return cached(`pine${v}`, () => {
+    const r = mulberry(v * 3119 + 5);
+    const W = 52 * K, H = 124 * K, c = canvas(W, H), g = c.getContext('2d');
+    const cx = 26 * K, base = H - K, top = (22 + r() * 14) * K;
+    trunk(g, cx, base, top + 10 * K, 5 * K, 2.6 * K, BARK, K * 0.6, v);
+    for (let i = 0; i < 4; i++) { const y = base - (30 + r() * 40) * K, s = r() < 0.5 ? -1 : 1; branch(g, cx, y, cx + s * (4 + r() * 4) * K, y - 3 * K, K, BARK); }
+    const list = [];
+    for (let i = 0; i < 9 + Math.floor(r() * 4); i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r());
+      list.push([cx + Math.cos(a) * d * 16 * K, top + (6 + Math.sin(a) * d * 9) * K, (5 + r() * 4) * K]);
+    }
+    for (let i = 0; i < 3; i++) { const s = i - 1; branch(g, cx, top + 16 * K, cx + s * 12 * K, top + (6 + r() * 4) * K, 1.6 * K, BARK); }
+    list.sort((a, b) => a[1] - b[1]);
+    puffs(g, r, list.map(([x, y, rr]) => [x, y + 2 * K, rr]), [PINE[3], PINE[3], PINE[3], PINE[3]]);
+    puffs(g, r, list, PINE);
+    // needle tufts poking out of the crown
+    for (let i = 0; i < 40; i++) { const x = Math.round(cx + (r() - 0.5) * 34 * K), y = Math.round(top + (r() * 16 - 2) * K); g.fillStyle = css(PINE[r() < 0.5 ? 0 : 1]); g.fillRect(x, y, 1, 2 * K); }
+    return hi(outline(c));
+  });
+}
+/** a bald cypress standing in the swamp: flared base, knees, a narrow feathery crown hung with moss */
+export function cypress(v) {
+  return cached(`cyp${v}`, () => {
+    const r = mulberry(v * 911 + 17);
+    const W = 48 * K, H = 108 * K, c = canvas(W, H), g = c.getContext('2d');
+    const cx = 24 * K, base = H - K, top = (8 + r() * 10) * K;
+    trunk(g, cx, base, top + 20 * K, 3.2 * K, 1.8 * K, GREY, 0, v);
+    for (let y = base - 12 * K; y <= base; y++) { const t = (base - y) / (12 * K), w = Math.round((9 - t * 6) * K); g.fillStyle = css(GREY[1]); g.fillRect(cx - (w >> 1), y, w, 1); g.fillStyle = css(GREY[0]); g.fillRect(cx - (w >> 1), y, K, 1); g.fillStyle = css(GREY[2]); g.fillRect(cx + (w >> 1) - K, y, K, 1); }
+    for (const s of [-1, 1]) { const kx = cx + s * (8 + r() * 6) * K; g.fillStyle = css(GREY[1]); g.fillRect(kx, base - 3 * K, 2 * K, 3 * K); g.fillStyle = css(GREY[0]); g.fillRect(kx, base - 3 * K, K, K); }
+    const list = [];
+    for (let i = 0; i < 14; i++) {
+      const t = r(), y = top + t * 64 * K, spread = (6 + t * 12) * K;
+      list.push([cx + (r() - 0.5) * 2 * spread, y, (4 + r() * 3.5) * K]);
+    }
+    list.sort((a, b) => a[1] - b[1]);
+    puffs(g, r, list.map(([x, y, rr]) => [x, y + 2 * K, rr]), [CYP[3], CYP[3], CYP[3], CYP[3]]);
+    puffs(g, r, list, CYP);
+    // spanish moss hanging off the lower crown
+    for (let i = 0; i < 12; i++) {
+      const p = list[Math.floor(r() * list.length)], x = Math.round(p[0] + (r() - 0.5) * p[2]), y0 = Math.round(p[1] + p[2] * 0.4), l = (4 + r() * 8) * K;
+      for (let y = 0; y < l; y++) { g.fillStyle = css(MOSS[y % 3 ? 0 : 1]); g.fillRect(x + Math.round(Math.sin(y * 0.4 + i) * 1.2), y0 + y, K, 1); }
+    }
+    return hi(outline(c));
+  });
+}
+/** a round citrus tree from a grove, with fruit */
+export function orange(v) {
+  return cached(`orange${v}`, () => {
+    const r = mulberry(v * 577 + 23);
+    const W = 44 * K, H = 46 * K, c = canvas(W, H), g = c.getContext('2d');
+    const cx = 22 * K, base = H - K;
+    trunk(g, cx, base, base - 10 * K, 3 * K, 2 * K, BARK, 0, v);
+    const list = [];
+    for (let i = 0; i < 10; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); list.push([cx + Math.cos(a) * d * 11 * K, base - (22 + Math.sin(a) * d * 8) * K, (6 + r() * 3) * K]); }
+    list.sort((a, b) => a[1] - b[1]);
+    puffs(g, r, list.map(([x, y, rr]) => [x, y + 2 * K, rr]), [LEAF[3], LEAF[3], LEAF[3], LEAF[3]]);
+    puffs(g, r, list, LEAF2);
+    for (let i = 0; i < 26; i++) {
+      const p = list[Math.floor(r() * list.length)], a = r() * Math.PI * 2, d = r() * p[2] * 0.8;
+      const x = Math.round(p[0] + Math.cos(a) * d), y = Math.round(p[1] + Math.sin(a) * d);
+      g.fillStyle = css([1, 0.62, 0.15]); g.fillRect(x, y, K + 1, K + 1);
+      g.fillStyle = css([1, 0.84, 0.45]); g.fillRect(x, y, 1, 1);
+    }
+    return hi(outline(c));
+  });
+}
+/** a saw palmetto: fans of stiff fronds low to the ground */
+export function palmetto(v) {
+  return cached(`palmetto${v}`, () => {
+    const r = mulberry(v * 263 + 41);
+    const W = 34 * K, H = 20 * K, c = canvas(W, H), g = c.getContext('2d');
+    const fans = 6 + Math.floor(r() * 4), cols = r() < 0.5 ? LEAF : LEAF2;
+    const order = [];
+    for (let i = 0; i < fans; i++) order.push({ x: (8 + r() * 18) * K, y: (13 + r() * 5) * K, a: -Math.PI / 2 + (r() - 0.5) * 2.2, len: (6 + r() * 4) * K });
+    order.sort((a, b) => a.y - b.y);
+    for (const f of order) {
+      const tx = f.x + Math.cos(f.a) * f.len * 0.6, ty = f.y + Math.sin(f.a) * f.len * 0.6;
+      g.fillStyle = css(cols[2]);
+      for (let s = 0; s < f.len * 0.6; s++) g.fillRect(Math.round(f.x + Math.cos(f.a) * s), Math.round(f.y + Math.sin(f.a) * s), 1, 1);
+      for (let k = -6; k <= 6; k++) {
+        const a = f.a + k * 0.16;
+        for (let s = 0; s < f.len * 0.55; s++) {
+          g.fillStyle = css(cols[s < f.len * 0.15 ? 2 : k < 0 ? 0 : 1]);
+          g.fillRect(Math.round(tx + Math.cos(a) * s), Math.round(ty + Math.sin(a) * s * 0.8), 1, 1);
+        }
+      }
+    }
+    return hi(outline(c));
+  });
+}
+/** a clump of reeds and cattails at the water's edge */
+export function reeds(v) {
+  return cached(`reeds${v}`, () => {
+    const r = mulberry(v * 97 + 3);
+    const W = 22 * K, H = 26 * K, c = canvas(W, H), g = c.getContext('2d');
+    for (let i = 0; i < 16; i++) {
+      const x0 = (5 + r() * 12) * K, h = (10 + r() * 14) * K, lean = (r() - 0.5) * 6 * K;
+      for (let y = 0; y < h; y++) { const t = y / h; g.fillStyle = css(r() < 0.5 ? LEAF2[1] : LEAF2[2]); g.fillRect(Math.round(x0 + lean * t * t), H - 1 - y, 1, 1); }
+      if (r() < 0.4) { const x = Math.round(x0 + lean), y = H - h; g.fillStyle = css([0.48, 0.3, 0.18]); g.fillRect(x - 1, y, 3, 3 * K); g.fillStyle = css([0.62, 0.42, 0.26]); g.fillRect(x - 1, y, 1, 3 * K); }
+    }
+    return hi(outline(c));
+  });
+}
+/** a dead tree, grey and bare */
+export function snag(v) {
+  return cached(`snag${v}`, () => {
+    const r = mulberry(v * 1301 + 7);
+    const W = 44 * K, H = 74 * K, c = canvas(W, H), g = c.getContext('2d');
+    const cx = 22 * K, base = H - K, top = (10 + r() * 10) * K;
+    trunk(g, cx, base, top, 4 * K, 1.4 * K, GREY, K, v);
+    for (let i = 0; i < 5; i++) { const y = base - (20 + r() * 40) * K, s = i % 2 ? 1 : -1; branch(g, cx, y, cx + s * (6 + r() * 12) * K, y - (6 + r() * 10) * K, 1.6 * K, GREY); }
+    return hi(outline(c));
+  });
+}
+
 // --- signs and small things ----------------------------------------------------------------------
 /** shop sign text, drawn in a pixel font and snapped to two colours so it stays crisp */
 export function signTex(text, bg, fg) {
