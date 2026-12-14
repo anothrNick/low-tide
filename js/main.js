@@ -1156,8 +1156,10 @@ function updateCamera(dt) {
   const v = S.playerCar;
   let tx, tz, ty = 0;
   if (v) {
-    tx = v.x + (v.vx || 0) * 0.55; tz = v.z + (v.vz || 0) * 0.55;
-    if (v === S.plane) ty = v.alt * 0.5;
+    // look a little ahead; in the air the camera rises with the plane so it stays in the middle of the screen
+    const lead = v === S.plane ? 0.4 : 0.55;
+    tx = v.x + (v.vx || 0) * lead; tz = v.z + (v.vz || 0) * lead;
+    if (v === S.plane) ty = v.alt + 0.8;
   } else { tx = S.player.x; tz = S.player.z; }
   const k = 1 - Math.exp(-5 * dt);
   S.focus.x += (tx - S.focus.x) * k;

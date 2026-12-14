@@ -13,6 +13,10 @@ Meridian County wraps round a bay. Pelican Key sits in the middle, joined by bri
 - **Wrenfield** (north): a small town on Lake Wren, with a river running down to the bay
 - **Pine Hollow Forest** (north-east): pine woods, a campground, a fire tower, a sawmill, the airfield
 - **Pelican Point** (bay shore): a lighthouse, a crab shack, a fishing pier, an RV park and a beach nearby
+- **Northport** (north coast): a fishing harbour with a cannery, piers, trawlers and a breakwater light
+- **Palmetto Beach** (head of the bay): hotels, shops, a beach and an amusement pier with a big wheel and a carousel
+- **Cypress Landing** (in the bayou): a swamp town with a trailer park and Gator World up the road
+- **Out of town**: a dirt-track speedway, the Starlite drive-in and a salvage yard
 
 ## Controls
 

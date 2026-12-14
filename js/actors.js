@@ -988,29 +988,46 @@ export class Plane {
   step(dt, th, st) {
     if (this.crashed) return;
     const onWater = !walkable(this.x, this.z) || this.alt > 0;
+    const air = this.alt > 0.3;
     if (th > 0) this.speed += th * 6.5 * dt;
-    else this.speed -= (th < 0 ? 9 : this.alt > 0 ? 1.2 : 3) * dt;
+    else this.speed -= (th < 0 ? 9 : air ? 1.2 : 3) * dt;
     this.speed = clamp(this.speed, 0, 38);
+    // out past the edge of the county the plane swings back round on its own
+    const out = Math.max(-1250 - this.x, this.x - 1180, -1280 - this.z, this.z - 420);
+    if (air && out > 0) {
+      const want = Math.atan2(this.x + 30, this.z + 440), d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+      st = clamp(-d * 2, -1, 1);
+    }
+    // banking: the plane leans into the turn (right wing down for a right turn) and the lean turns it
+    const bankTo = -st * (air ? 0.6 : 0.12);
+    this.bank += (bankTo - this.bank) * Math.min(1, dt * (air ? 2.6 : 6));
+    if (air) this.yaw += this.bank * 1.5 * dt;
     // on the water it can pivot on the spot (water rudder), so a nose against the shore is never stuck
-    this.yaw -= st * 1.0 * clamp(this.speed / 8, this.alt > 0 ? 0 : 0.45, 1) * dt;
-    this.bank += (st * 0.4 * (this.alt > 0 ? 1 : 0.2) - this.bank) * Math.min(1, dt * 4);
+    else this.yaw -= st * 1.0 * clamp(this.speed / 8, 0.45, 1) * dt;
     const nx = this.x + this.fx * this.speed * dt, nz = this.z + this.fz * this.speed * dt;
     const beached = this.alt <= 0 && walkable(this.x, this.z);
     // run aground: it can pivot and crawl back off, but only towards water close ahead
     if (beached) this.speed = walkable(this.x + this.fx * 8, this.z + this.fz * 8) ? 0 : Math.min(this.speed, 4);
     if (!beached && this.alt <= 0 && walkable(nx, nz) && !(nx > -92 && nx < -88)) { this.speed = 0; }
-    else { this.x = this.x + this.fx * this.speed * dt; this.z = this.z + this.fz * this.speed * dt; }
-    const tgt = this.speed > 21 ? 24 : this.speed < 14 ? 0 : this.alt;
-    this.alt += clamp(tgt - this.alt, -5 * dt, 5 * dt);
+    else { this.x = nx; this.z = nz; }
+    // lift: above flying speed it climbs, below it sinks, easing in and out; it levels off at cruising height
+    const lift = this.speed < 15 && this.alt <= 0 ? -1 : clamp((this.speed - 18) * 0.45, -5, 5);
+    const ceil = 26, climb = this.alt >= ceil - 0.5 && lift > 0 ? (ceil - this.alt) * 2 : lift;
+    this.vy = (this.vy ?? 0) + (climb - (this.vy ?? 0)) * Math.min(1, dt * 1.8);
+    this.alt = clamp(this.alt + this.vy * dt, 0, ceil);
+    if (this.alt <= 0) this.vy = Math.max(0, this.vy);
     if (this.alt < 0.01 && this.wasUp && walkable(this.x, this.z) && this.speed > 6) S.planeCrash(this);
     this.wasUp = this.alt > 0.5;
     if (!onWater) this.alt = Math.max(0, this.alt);
+    this.pitch = clamp((this.vy ?? 0) * 0.05, -0.18, 0.22);
     this.prop.rotation.z += (this.speed > 0.5 || this.driver ? 30 : 0) * dt;
     this.sync();
   }
   sync() {
     this.group.position.set(this.x, 0.5 + this.alt, this.z);
     this.group.rotation.y = this.yaw;
+    this.body.rotation.order = 'YXZ';
+    this.body.rotation.x = this.pitch ?? 0;
     this.body.rotation.z = this.bank;
   }
 }

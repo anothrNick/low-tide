@@ -87,7 +87,7 @@ function riverD(x, z) {
 // --- roads (control points; a name in a point is a junction other roads meet at) -------------------
 // kinds: hw four-lane highway, rd rural two-lane, st town street, dt dirt
 const ROADS = [
-  { k: 'hw', name: 'BAYSHORE HWY', before: [-520, -28], pts: [[-560, -28, 'HW'], [-598, -34], [-624, -68], [-634, -120, 'J_SW'], [-640, -200], [-632, -290], [-600, -372, 'J_NW'], [-540, -410], [-440, -428], [-340, -425], [-240, -418], [-150, -415, 'J_PT'], [-50, -425], [50, -430, 'J_9'], [160, -425], [280, -410], [400, -392], [500, -372], [600, -358, 'J_E']] },
+  { k: 'hw', name: 'BAYSHORE HWY', before: [-520, -28], pts: [[-560, -28, 'HW'], [-598, -34], [-624, -68], [-634, -120, 'J_SW'], [-640, -200, 'J_CL'], [-632, -290], [-600, -372, 'J_NW'], [-540, -410], [-440, -428], [-340, -425], [-240, -418], [-150, -415, 'J_PT'], [-50, -425], [50, -430, 'J_9'], [160, -425], [280, -410], [400, -392], [500, -372], [600, -358, 'J_E']] },
   { k: 'st', pts: [[600, -130, 'C2_0'], [600, -190], [600, -262], [600, -300], 'J_E'] },
   { k: 'rd', name: 'FOREST RD', pts: ['J_E', [612, -430], [606, -500], [596, -545, 'J_AF'], [572, -625], [540, -700], [522, -748, 'J_LK'], [540, -810], [562, -852, 'J_N'], [612, -912], [672, -952, 'CG']] },
   { k: 'rd', pts: ['J_AF', [650, -552], [712, -560, 'AF']] },
@@ -97,18 +97,42 @@ const ROADS = [
   { k: 'st', pts: ['T_E', 'T_NE'] },
   { k: 'st', pts: [[40, -570, 'T_S'], 'T0', 'T_N'] },
   { k: 'rd', name: 'ROUTE 9', pts: ['J_9', [48, -485], [42, -535], 'T_S'] },
-  { k: 'rd', name: 'LAKE RD', pts: ['T_E', [230, -638], [330, -688], [430, -735], 'J_LK'] },
+  { k: 'rd', name: 'LAKE RD', pts: ['T_E', [230, -638], [330, -688, 'J_DI'], [430, -735], 'J_LK'] },
   { k: 'dt', pts: ['J_LK', [600, -762], [700, -774], [800, -792, 'SM']] },
-  { k: 'rd', name: 'RIDGE RD', pts: ['J_N', [480, -905], [380, -962], [280, -1020], [150, -1062], [20, -1074], [-110, -1060], [-240, -1020], [-360, -960], [-440, -902], [-470, -850, 'J_GR']] },
+  { k: 'rd', name: 'RIDGE RD', pts: ['J_N', [480, -905], [380, -962], [280, -1020, 'J_NP'], [150, -1062], [20, -1074], [-110, -1060], [-240, -1020], [-360, -960], [-440, -902], [-470, -850, 'J_GR']] },
   { k: 'rd', name: 'GROVE RD', pts: ['J_NW', [-576, -452], [-556, -540, 'J_F1'], [-560, -640], [-532, -740], [-494, -808], 'J_GR'] },
-  { k: 'rd', name: 'COUNTY RD 12', pts: ['J_GR', [-380, -828], [-282, -770], [-192, -706], [-118, -656], [-84, -628], 'T_W'] },
+  { k: 'rd', name: 'COUNTY RD 12', pts: ['J_GR', [-380, -828], [-282, -770, 'J_JY'], [-192, -706], [-118, -656], [-84, -628], 'T_W'] },
   { k: 'st', pts: ['J_PT', [-146, -372], [-138, -322], [-134, -302, 'PT']] },
-  { k: 'rd', name: 'BAYOU RD', pts: ['J_SW', [-690, -96], [-760, -72], [-830, -40, 'J_BY'], [-882, 20], [-932, 90], [-980, 160], [-1008, 214, 'FC']] },
+  { k: 'rd', name: 'BAYOU RD', pts: ['J_SW', [-690, -96], [-760, -72, 'J_BY2'], [-830, -40, 'J_BY'], [-882, 20], [-932, 90], [-980, 160], [-1008, 214, 'FC']] },
   { k: 'dt', pts: ['J_BY', [-836, 0], [-832, 36, 'AB']] },
   { k: 'dt', pts: ['J_F1', [-640, -556], [-740, -562], [-830, -572, 'F1']] },
-  { k: 'dt', pts: ['J_GR', [-560, -872], [-680, -900], [-800, -918, 'F2']] },
+  { k: 'dt', pts: ['J_GR', [-560, -872, 'J_SPW'], [-680, -900], [-800, -918, 'F2']] },
   { k: 'st', pts: ['J_9', [56, -398], [60, -380, 'BCH']] },
+  // Northport, the harbour town on the north coast
+  { k: 'rd', pts: ['J_NP', [272, -1052], [262, -1080], [260, -1100, 'NP0']] },
+  { k: 'st', name: 'FRONT ST', pts: [[170, -1100, 'NP_W'], 'NP0', [350, -1100, 'NP_E']] },
+  { k: 'st', name: 'HARBOR ST', pts: [[170, -1146, 'NP_SW'], [260, -1146, 'NP_H'], [350, -1146, 'NP_SE']] },
+  { k: 'st', pts: ['NP_W', 'NP_SW'] },
+  { k: 'st', pts: ['NP0', 'NP_H'] },
+  { k: 'st', pts: ['NP_E', 'NP_SE'] },
+  // Palmetto Beach, the resort town at the head of the bay
+  { k: 'rd', name: 'SHORE DR', pts: ['J_E', [680, -380], [760, -404], [840, -416, 'PB_W'], [920, -416, 'PB0'], [1000, -416, 'PB_E']] },
+  { k: 'st', pts: ['PB_W', [840, -470, 'PB_NW']] },
+  { k: 'st', pts: ['PB0', [920, -470, 'PB_N']] },
+  { k: 'st', pts: ['PB_E', [1000, -470, 'PB_NE']] },
+  { k: 'st', pts: ['PB_NW', 'PB_N', 'PB_NE'] },
+  // Cypress Landing, a swamp town off the highway
+  { k: 'st', name: 'MAIN ST', pts: ['J_CL', [-700, -210], [-760, -212, 'CL0'], [-830, -212, 'CL_W']] },
+  { k: 'st', pts: [[-760, -168, 'CL_S'], 'CL0', [-760, -258, 'CL_N']] },
+  { k: 'st', pts: ['CL_S', [-761, -120], 'J_BY2'] },
+  // out-of-town spots: the speedway, the drive-in, the salvage yard
+  { k: 'dt', pts: ['J_SPW', [-566, -930], [-580, -990, 'SPW']] },
+  { k: 'dt', pts: ['J_DI', [318, -722], [300, -750, 'DI']] },
+  { k: 'dt', pts: ['J_JY', [-262, -796], [-244, -814, 'JY']] },
 ];
+// places with their own ground: no ponds or wild trees inside these circles
+const SPOTS = [{ x: 260, z: -1120, r: 140 }, { x: 900, z: -430, r: 130 }, { x: -770, z: -220, r: 110 }, { x: -600, z: -1050, r: 92 }, { x: 290, z: -798, r: 72 }, { x: -235, z: -850, r: 50 }];
+const inSpot = (x, z, k = 1) => SPOTS.some((q) => Math.abs(x - q.x) < q.r * k && Math.abs(z - q.z) < q.r * k && Math.hypot(x - q.x, z - q.z) < q.r * k);
 const HALF = { hw: 8, rd: 4.5, st: 4, dt: 3.2 };
 // resolve the junction names to points once, so the ponds can keep clear of the roads
 const JN = {};
@@ -129,6 +153,7 @@ const PONDS = [];
     const x = -1090 + rr() * 420, z = -300 + rr() * 540, r = 8 + rr() * 18;
     if (coastF(x, z) < r + 26 || nearRoad(x, z, r + 16)) continue;
     if (x > -700 && z > 150) continue;
+    if (inSpot(x, z, 1.1)) continue;
     PONDS.push({ x, z, r, ph: rr() * 6 });
   }
 }
@@ -186,7 +211,8 @@ export const swampW = (x, z) => { const X = wx(x, z), Z = wz(x, z); return sat((
 const farmW = (x, z) => { const X = wx(x, z), Z = wz(x, z); return sat((-660 - X) / 60) * sat((-430 - Z) / 60); };
 const groveW = (x, z) => { const X = (x + wx(x, z)) / 2, Z = (z + wz(x, z)) / 2; return sat((X + 700) / 40) * sat((-300 - X) / 40) * sat((-470 - Z) / 40) * sat((Z + 1060) / 40); };
 export const pineW = (x, z) => { const X = wx(x, z), Z = wz(x, z); return sat((X - 300) / 80) * sat((-410 - Z) / 80); };
-const townW = (x, z) => sat(1 - Math.hypot(x - 40, z - 640 * -1) / 230);
+const TOWNS = [[40, -640, 230], [260, -1120, 160], [910, -430, 150], [-760, -215, 120]];
+const townW = (x, z) => { let w = 0; for (const [tx, tz, tr] of TOWNS) w = Math.max(w, sat(1 - Math.hypot(x - tx, z - tz) / tr)); return w; };
 const lin = (h) => new THREE.Color(h).toArray();
 const GC = {
   meadow: lin(0x7db552), meadow2: lin(0x88bf5a), meadow3: lin(0x74ab4c), swamp: lin(0x6f9a4c), mud: lin(0x808048), farm: lin(0x93b257),
@@ -221,6 +247,12 @@ export function buildMainland(ctx) {
   terrain();
   for (const R of ROADS) road(R);
   junctionPads();
+  northport();
+  palmettoBeach();
+  cypressLanding();
+  speedway();
+  driveIn();
+  salvageYard();
   wrenfield();
   pelicanPoint();
   bayshore();
@@ -239,6 +271,13 @@ export function buildMainland(ctx) {
   X.W.places['PINE HOLLOW FOREST'] = { x: 760, z: -820 };
   X.W.places['AIRFIELD'] = { x: 870, z: -560 };
   X.W.places['PELICAN POINT'] = { x: -130, z: -300 };
+  X.W.places['NORTHPORT'] = { x: 260, z: -1124 };
+  X.W.places['PALMETTO BEACH'] = { x: 920, z: -444 };
+  X.W.places['CYPRESS LANDING'] = { x: -760, z: -232 };
+  X.W.places['GATOR WORLD'] = { x: -762, z: -290 };
+  X.W.places['SPEEDWAY'] = { x: -600, z: -1050 };
+  X.W.places['DRIVE-IN'] = { x: 290, z: -800 };
+  X.W.places['SALVAGE YARD'] = { x: -235, z: -850 };
 }
 
 // --- the ground: big flat squares inland, small ones near water, cut exactly along the shore ----------
@@ -723,8 +762,10 @@ function farms() {
   for (let gz = -1080; gz < -440; gz += 58) for (let gx = -1100; gx < -620; gx += 74) {
     const x0 = gx + rnd(2, 8), z0 = gz + rnd(2, 6), x1 = x0 + rnd(52, 66), z1 = z0 + rnd(40, 50);
     if (farmW((x0 + x1) / 2, (z0 + z1) / 2) < 0.6) continue;
-    if (field(x0, z0, x1, z1, Math.floor(r() * CROPS.length), r() < 0.5)) n++;
-    if (r() < 0.35) fence([[x0, z1 + 1.5], [x1, z1 + 1.5]], C2.wood);
+    const kind = Math.floor(r() * CROPS.length), along = r() < 0.5, fenced = r() < 0.35;
+    if (!field(x0, z0, x1, z1, kind, along)) continue;
+    n++;
+    if (fenced) fence([[x0, z1 + 1.5], [x1, z1 + 1.5]], C2.wood);
   }
   void n;
 }
@@ -843,6 +884,268 @@ function smallPlane(x, z, yaw, colr) {
   X.obb(x, z, 4.5, 3.2, yaw);
 }
 
+// --- shared bits for the new places ---------------------------------------------------------------------
+/** a plank pier from z0 running len metres north (dir -1) or south (dir 1) */
+function pier(x, z0, len, w, dir, rails = false) {
+  const z1 = z0 + dir * len, zc = (z0 + z1) / 2;
+  G.with(6, () => G.box(x, 0.4, zc, w, 0.2, len, C2.wood));
+  for (let k = 0; k <= len; k += 3) for (const s of [-1, 1]) G.cyl(x + s * (w / 2 - 0.2), -1, z0 + dir * k, 0.16, 2.2, C2.wood2, 5);
+  if (rails) for (const s of [-1, 1]) {
+    for (let k = 0; k <= len; k += 3) G.box(x + s * (w / 2 - 0.1), 0.95, z0 + dir * k, 0.1, 1, 0.1, C2.wood2);
+    G.box(x + s * (w / 2 - 0.1), 1.4, zc, 0.1, 0.1, len, C2.wood2);
+    X.rect(x + s * (w / 2 - 0.1) - 0.1, Math.min(z0, z1) + 4, x + s * (w / 2 - 0.1) + 0.1, Math.max(z0, z1));
+  }
+  X.W.walk.push([x - w / 2 - 0.1, Math.min(z0, z1), x + w / 2 + 0.1, Math.max(z0, z1)]);
+  X.W.loops.push({ pts: [[x, z0 - dir * 3], [x, z1 - dir * 1.5]], closed: false });
+  return z1;
+}
+function lifeguard(x, z, roof = 0xd2473f) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) G.box(x + sx * 0.9, 1.4, z + sz * 0.9, 0.18, 2.8, 0.18, C2.white);
+  G.box(x, 3, z, 2.4, 1.6, 2.4, 0xf1efe8); G.box(x, 3.95, z, 2.8, 0.25, 2.8, roof);
+  X.circle(x, z, 1.3);
+}
+function umbrella(x, z, colr) {
+  G.box(x, 1.1, z, 0.08, 2.2, 0.08, C2.white);
+  G.cyl(x, 2.05, z, 1.5, 0.55, colr, 8, 0.05);
+  G.flat(x + 1.2, z + 0.6, 0.9, 1.9, 0.02, pick([0xf1efe8, 0xe9789a, 0x5ccfe0, 0xf3d24c]), 0.3);
+  X.circle(x, z, 0.2);
+}
+function mainStreetLamps(x0, x1, z, step = 26) { for (let x = x0; x <= x1; x += step) { X.lamp(x, z - 6.5, [[0, 1]]); X.lamp(x, z + 6.5, [[0, -1]]); } }
+const SHOP = [0xf3d6c8, 0xa9cbe0, 0xf4e08f, 0xc8e2c3, 0xd9c8e8, 0xf6f1e4, 0xb8d8d0];
+
+// --- Northport: a fishing harbour on the north coast ----------------------------------------------------
+function northport() {
+  const { bld, ring, WALLS, ROOFS, DOORS } = X;
+  for (const [x0, x1] of [[174, 256], [264, 346]]) ring(x0, -1142, x1, -1104);
+  // Front Street shops face south onto the road; the harbour side faces the water
+  const front = [[189, 22, 'GENERAL STORE', 0x3f6fa3], [215, 22, 'TAVERN', 0x7d3f8c], [241, 22, 'BAIT & TACKLE', 0x2f7a62], [283, 30, 'NORTHPORT INN', 0xd2473f], [312, 18, 'CAFE', 0xe8902a], [334, 18, 'BANK', 0x3f6fa3]];
+  for (const [x, w, name, aw] of front) bld(x, -1113, w, 12, name === 'NORTHPORT INN' ? 9.2 : name === 'TAVERN' ? 3.6 : 6.2, pick(SHOP), 0x8d8a94, { flat: true, face: 1, awning: aw, sign: name, door: pick(DOORS) });
+  const back = [[196, 30, 'SEAFOOD MARKET', 0x2f7a62], [236, 22, 'CHANDLERY', 0x3f6fa3], [282, 22, 'HARBOR MASTER', 0x3f6fa3], [328, 26, 'FISH & CHIPS', 0xd2473f]];
+  for (const [x, w, name, aw] of back) bld(x, -1133, w, 12, 3.8, pick(SHOP), 0x8d8a94, { flat: true, face: -1, awning: aw, sign: name, door: pick(DOORS) });
+  // houses up the hill between town and the ridge road
+  for (const x of [190, 214, 238, 290, 316, 342]) X.houseAt(x + rnd(-2, 2), -1080 - rnd(0, 4), 0, -1, 6);
+  for (const z of [-1092, -1112, -1132]) { X.houseAt(150, z, 1, 0, 6); X.houseAt(370, z, -1, 0, 6); }
+  mainStreetLamps(180, 340, -1100, 32);
+  // the waterfront: a cannery, a lot, three piers with boats, a light at the end of the breakwater
+  bld(306, -1162, 36, 12, 6.6, 0xc9ccd2, 0x8f969f, { flat: true, face: 1, sign: 'NORTHPORT CANNERY', bg: [0.2, 0.35, 0.55], fg: [1, 1, 1], door: 0x3a3744 });
+  for (let i = 0; i < 6; i++) G.box(278 + i * 1.3, 0.45 + (i % 2) * 0.9, -1153, 1.2, 0.9, 1.2, 0x5f8c82);
+  X.lot(196, -1166, 244, -1154, 0, -1160);
+  for (const [x, len] of [[186, 34], [256, 40], [340, 30]]) {
+    const z0 = NC(x) + 6, z1 = pier(x, z0, len, 3, -1);
+    X.boat(x + 3.6, z1 + 8, 0); X.boat(x - 3.6, z1 + 15, 0, 0xd9e6f0);
+    if (x === 256) { trawler(x + 6.5, z1 + 4, 0.05); trawler(x - 7, z1 + 6, -0.04); }
+  }
+  // breakwater of boulders east of the harbour, with a beacon on the end
+  for (let k = 0; k < 16; k++) { const x = 372 + k * 1.2, z = NC(372) + 2 - k * 3.2; G.box(x, 0.2, z, 3.4 + r(), 1.2 + r() * 0.6, 3.2, pick([0x8d8a94, 0x9aa3ad, 0x7c7a84]), r()); }
+  const bx = 372 + 16 * 1.2, bz = NC(372) + 2 - 16 * 3.2;
+  G.cyl(bx, 0, bz, 1.2, 4.5, 0xd2473f, 8, 0.9); G.cyl(bx, 4.5, bz, 0.9, 1.2, 0x3a3744, 8, 0.4);
+  X.W.loops.push({ pts: [[180, -1150.5], [350, -1150.5]], closed: false });
+  sign('WELCOME TO NORTHPORT', 268, -1070);
+  function sign(t, x, z) { X.sign(t, x, 2.4, z, [0.2, 0.35, 0.55], [1, 1, 1], 0); }
+  void ROOFS; void WALLS;
+}
+function trawler(x, z, yaw) {
+  const L = new Geo();
+  L.box(0, -0.1, 0, 3.4, 1.4, 11, 0x2f5f8a); L.box(0, 0.65, 0, 3.2, 0.1, 10.6, 0xb5ab98);
+  L.box(0, 1.6, 2.5, 2.4, 1.9, 3, 0xf1efe8); L.box(0, 2.65, 2.5, 2.6, 0.15, 3.2, 0xd2473f);
+  L.box(0, 2.1, 1.0, 2.0, 0.7, 0.06, 0x2d3a52);
+  L.box(0, 3.8, -1.5, 0.2, 6, 0.2, 0x3a3744); L.box(0, 5.4, -3, 0.12, 0.12, 3, 0x3a3744);
+  L.box(0, 0.9, -3.8, 2.4, 0.4, 1.8, 0xe8902a);
+  G.append(L, x, z, yaw);
+}
+
+// --- Palmetto Beach: hotels, a beach and an amusement pier at the head of the bay ---------------------------
+function palmettoBeach() {
+  const { bld, ring, DOORS } = X;
+  for (const [x0, x1] of [[844, 916], [924, 996]]) ring(x0, -466, x1, -420);
+  for (const [x, w, name, aw] of [[856, 18, 'SURF SHOP', 0x2f8fb0], [875, 14, 'ICE CREAM', 0xe9789a], [892, 14, 'SWIMWEAR', 0xe8902a], [907, 12, 'TACOS', 0x3f8f3a], [970, 18, 'ARCADE', 0x7d3f8c], [989, 13, 'BAR & GRILL', 0xd2473f]])
+    bld(x, -430, w, 12, 3.8, pick(SHOP), 0x8d8a94, { flat: true, face: 1, awning: aw, sign: name, door: pick(DOORS) });
+  bld(942, -436, 28, 20, 12.2, 0xf6f1e4, 0x8d8a94, { flat: true, face: 1, sign: 'PALMETTO HOTEL', bg: [0.15, 0.55, 0.6], fg: [1, 1, 1], door: 0x3f6fa3, awning: 0x2f8fb0 });
+  for (const x of [856, 880, 904, 976, 990]) X.houseAt(x, -456, 0, -1, 6);
+  mainStreetLamps(850, 990, -416, 28);
+  // beachfront between the road and the sand
+  bld(868, -390, 30, 14, 15.2, 0xf4e08f, 0x8d8a94, { flat: true, face: -1, sign: 'BEACH RESORT', bg: [0.9, 0.5, 0.2], fg: [1, 1, 1], door: 0x3f6fa3 });
+  bld(966, -394, 26, 12, 9.2, 0xa9cbe0, 0x8d8a94, { flat: true, face: -1, sign: 'TIDES HOTEL', bg: [0.2, 0.45, 0.75], fg: [1, 1, 1], door: 0xd2473f });
+  X.lot(890, -404, 938, -392, Math.PI, -398);
+  for (const x of [846, 896, 932, 990, 1004]) tree(x, -378 + rnd(-3, 3), 'palm');
+  // the sand: umbrellas, towels, lifeguard towers, a promenade along the top
+  const promZ = (x) => NS(x) - 22;
+  for (let x = 830; x < 1010; x += 4) G.flat(x + 2, promZ(x + 2), 4.2, 3, 0.04, 0xd9cfb8, Math.atan2(promZ(x + 4) - promZ(x), 4));
+  X.W.loops.push({ pts: [[830, promZ(830)], [880, promZ(880)], [930, promZ(930)], [1000, promZ(1000)]], closed: false });
+  for (let x = 836; x < 1005; x += 9 + r() * 6) if (Math.abs(x - 905) > 10) umbrella(x, NS(x) - 11 + rnd(-3, 3), pick([0xd2473f, 0x3f6fa3, 0xf3d24c, 0x5f8c82, 0xe8902a]));
+  lifeguard(870, NS(870) - 6); lifeguard(960, NS(960) - 6, 0x3f6fa3);
+  // the amusement pier: wide, railed, with stalls, a carousel and a big wheel at the end
+  const px = 905, z0 = NS(px) - 8, z1 = pier(px, z0, 84, 12, 1, true);
+  X.sign('PALMETTO PIER', px, 3.2, z0 + 1, [0.85, 0.25, 0.35], [1, 1, 0.8], 0);
+  for (const [dz, s, c] of [[14, -1, 0xd2473f], [14, 1, 0x3f6fa3], [26, -1, 0xf3d24c], [26, 1, 0x5f8c82]]) {
+    shed(px + s * 3.6, z0 + dz, 3.6, 3, 2.6, c, C2.white, s * Math.PI / 2, C2.white);
+  }
+  carousel(px, z0 + 44);
+  ferris(px, z1 - 12);
+  for (const dz of [8, 34, 58]) { P.bench(px - 5.2, z0 + dz, Math.PI / 2); P.bench(px + 5.2, z0 + dz, -Math.PI / 2); }
+  X.W.places.pier2 = { x: px, z: z1 };
+}
+function carousel(x, z) {
+  G.cyl(x, 0.4, z, 4.2, 0.4, 0xd8d3c6, 12);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; G.box(x + Math.cos(a) * 3.6, 2.2, z + Math.sin(a) * 3.6, 0.14, 3.2, 0.14, 0xe9c54a); if (i % 2 === 0) G.box(x + Math.cos(a) * 3.2, 1.4, z + Math.sin(a) * 3.2, 0.5, 0.8, 1.2, pick([0xf1efe8, 0xe9789a, 0x8ec5e6])); }
+  G.box(x, 2.2, z, 1.2, 3.6, 1.2, 0xe9789a);
+  G.cyl(x, 3.8, z, 4.6, 1.8, 0xd2473f, 12, 0.3);
+  const c = X.circle(x, z, 4.2); c.tall = true; c.h = 5.6; c.col = 0xd2473f;
+}
+function ferris(cx, cz) {
+  const hy = 12.5, R = 9.5, cols = [0xd2473f, 0x3f6fa3, 0xf3d24c, 0x5f8c82, 0xe8902a, 0x7d3f8c];
+  for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; G.box(cx + Math.cos(a) * R, hy + Math.sin(a) * R, cz, 0.7, 0.7, 0.5, 0xf1efe8); }
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    for (let t = 1.2; t < R; t += 0.7) G.box(cx + Math.cos(a) * t, hy + Math.sin(a) * t, cz, 0.3, 0.3, 0.3, 0xd2473f);
+    const gx = cx + Math.cos(a) * R, gy = hy + Math.sin(a) * R;
+    G.box(gx, gy - 0.6, cz + 0.9, 0.1, 0.9, 0.1, 0x3a3744);
+    G.box(gx, gy - 1.5, cz + 0.9, 1.5, 1.1, 1.3, cols[k % cols.length]);
+  }
+  G.box(cx, hy, cz, 1.2, 1.2, 2.2, 0x3a3744);
+  for (const s of [-1, 1]) for (const sx of [-1, 1]) for (let t = 0; t < 14; t++) { const u = t / 14; G.box(cx + sx * 6 * (1 - u), 0.5 + (hy - 0.5) * u, cz + s * 1.1, 0.45, 1.0, 0.45, 0xd8d3c6); }
+  X.rect(cx - 6.5, cz - 1.6, cx + 6.5, cz + 1.6).tall = true;
+  X.W.cols[X.W.cols.length - 1].h = hy + R; X.W.cols[X.W.cols.length - 1].col = 0xf1efe8;
+}
+
+// --- Cypress Landing: a swamp town of tin roofs, with Gator World up the road ------------------------------
+function cypressLanding() {
+  const { bld, DOORS } = X;
+  for (const [x, w, name, aw] of [[-672, 14, "GATOR'S BAR", 0x3f8f3a], [-694, 18, 'GENERAL STORE', 0xd2473f], [-714, 12, 'POST OFFICE', 0x3f6fa3], [-736, 14, 'BAIT & TACKLE', 0x2f7a62]])
+    bld(x, -226, w, 12, 3.4, pick([0xd8c8a0, 0xb8d8d0, 0xe7dcc0, 0xc9b98f]), C2.roofm, { face: 1, awning: aw, sign: name, door: pick(DOORS) });
+  gasStation(-675, -190, -1);
+  church(-722, -190);
+  bld(-745, -198, 14, 10, 3.4, 0xf4e08f, C2.roofm, { face: -1, awning: 0xe8902a, sign: 'BAYOU CAFE', door: 0x3f6fa3 });
+  for (const s of [-1, 1]) G.flat(-705, -212 + s * 5.4, 90, 2.4, 0.06, 0xcfc6b4);
+  X.W.loops.push({ pts: [[-660, -217.4], [-752, -217.4]], closed: false }, { pts: [[-660, -206.6], [-752, -206.6]], closed: false });
+  for (let x = -664; x >= -752; x -= 22) { X.lamp(x, -218.6, [[0, 1]]); X.lamp(x, -205.4, [[0, -1]]); }
+  // west of the crossroads: houses on stilts and a trailer park
+  for (const x of [-784, -808]) X.houseAt(x, -232, 0, 1, 6);
+  X.houseAt(-826, -232, 0.4, 1, 6);
+  X.sign('BAYOU PINES MOBILE HOMES', -788, 2.4, -200, [0.3, 0.45, 0.25], [1, 0.95, 0.6], 0);
+  for (const [x, z] of [[-790, -188], [-816, -188], [-790, -170], [-816, -170], [-790, -152]]) { X.trailer(x, z, pick([0x3f6fa3, 0xd2473f, 0x5f8c82, 0xe8902a])); picnic(x + 7.5, z + 1, Math.PI / 2); }
+  X.W.loops.push({ pts: [[-803, -195], [-803, -146]], closed: false });
+  gatorWorld(-762, -292);
+}
+function gator(x, z, yaw) {
+  const L = new Geo(), g = 0x4f6a3a, d = 0x3f5530;
+  L.box(0, 0.2, 0, 0.9, 0.34, 2.2, g); L.box(0, 0.38, 0, 0.6, 0.06, 1.8, d);
+  L.box(0, 0.16, -1.5, 0.62, 0.26, 0.9, g); L.box(0, 0.12, -2.1, 0.44, 0.18, 0.5, g);
+  L.box(0, 0.12, 1.6, 0.5, 0.2, 1.1, g); L.box(0, 0.08, 2.5, 0.28, 0.14, 0.9, g);
+  for (const s of [-1, 1]) for (const k of [-0.7, 0.7]) L.box(s * 0.6, 0.08, k, 0.34, 0.16, 0.3, g);
+  for (const s of [-1, 1]) L.box(s * 0.2, 0.33, -1.7, 0.1, 0.1, 0.1, 0xe9c54a);
+  G.append(L, x, z, yaw);
+  X.obb(x, z, 0.5, 1.6, yaw);
+}
+function gatorWorld(cx, cz) {
+  const x0 = cx - 40, x1 = cx + 40, z0 = cz - 22, z1 = cz + 22;
+  G.flat(cx, cz, 80, 44, 0.012, 0x7d9a52);
+  // the pen: a muddy bank round a pool, fenced off from the walkway
+  G.disc(cx - 4, cz - 4, 13, 0.02, 0x857849, 16);
+  G.disc(cx - 4, cz - 4, 10.5, 0.03, 0x5f7f50, 16);
+  fence([[cx - 22, cz - 20], [cx + 14, cz - 20], [cx + 14, cz + 10], [cx - 22, cz + 10], [cx - 22, cz - 20]], C2.wood);
+  X.rect(cx - 22.2, cz - 20.2, cx + 14.2, cz - 19.8); X.rect(cx - 22.2, cz + 9.8, cx + 14.2, cz + 10.2);
+  X.rect(cx - 22.2, cz - 20, cx - 21.8, cz + 10); X.rect(cx + 13.8, cz - 20, cx + 14.2, cz + 10);
+  for (let i = 0; i < 9; i++) { const a = r() * Math.PI * 2, d = i < 4 ? rnd(2, 8) : rnd(11, 12.5); gator(cx - 4 + Math.cos(a) * d, cz - 4 + Math.sin(a) * d, r() * 6.3); }
+  // a raised walkway round the pen, a ticket booth, a gift shop
+  boardwalk([[cx - 26, cz + 14], [cx - 26, cz - 24], [cx + 18, cz - 24], [cx + 18, cz + 14]]);
+  shed(cx + 2, z1 + 2, 5, 3.4, 2.6, 0xf4e08f, 0x3f8f3a, 0);
+  X.sign('GATOR WORLD', cx + 2, 5, z1 + 3.6, [0.25, 0.5, 0.2], [1, 0.95, 0.4]);
+  X.bld(cx + 30, cz + 2, 12, 10, 3.4, 0xb8d8d0, 0x3f8f3a, { face: 1, sign: 'GIFTS', bg: [0.25, 0.5, 0.2], fg: [1, 1, 1], door: 0x3f6fa3 });
+  for (const [gx, gz] of [[cx + 26, cz + 16], [cx + 34, cz - 14]]) gator(gx, gz, r() * 6);
+  X.lot(cx + 22, z1 + 2, cx + 46, z1 + 14, 0, z1 + 8);
+  void x0; void x1; void z0;
+}
+
+// --- County Speedway: a dirt oval with a grandstand --------------------------------------------------------
+function speedway() {
+  const cx = -600, cz = -1052, a = 62, b = 26;
+  const loop = [];
+  for (let k = 0; k < 64; k++) { const t = (k / 64) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); loop.push([cx + a * Math.sign(c) * Math.abs(c) ** 0.45, cz + b * Math.sign(s) * Math.abs(s) ** 0.45]); }
+  G.flat(cx, cz, 2 * a + 34, 2 * b + 40, 0.008, 0x9ab862);
+  X.ribbon([...loop, loop[0]], -6, 6, 0.028, DIRT);
+  X.ribbon([...loop, loop[0]], -0.3, 0.3, 0.031, TRACK);
+  X.occupy(cx - a - 17, cz - b - 20, cx + a + 17, cz + b + 20);
+  PATCHES.push([cx - a - 6, cz - b - 6, cx + a + 6, cz + b + 6, '#b59a68', true]);
+  // tyre walls on the outside of the turns
+  for (let k = 0; k < loop.length; k++) {
+    const [x, z] = loop[k], [nx, nz] = loop[(k + 1) % loop.length], l = Math.hypot(nx - x, nz - z) || 1;
+    const ox = x + ((nz - z) / l) * 8.5, oz = z - ((nx - x) / l) * 8.5;
+    if (oz > cz && Math.abs(ox - (cx + 20)) < 14) continue; // the way in, by the road
+    G.cyl(ox, 0, oz, 0.6, 0.5, 0x2a2a30, 8); G.cyl(ox, 0.5, oz, 0.6, 0.45, k % 2 ? 0xf1efe8 : 0xd2473f, 8);
+    X.circle(ox, oz, 0.6);
+  }
+  // the grandstand on the north side, stepping up away from the track
+  const gz = cz - b - 13;
+  for (let i = 0; i < 5; i++) G.box(cx, 0.45 + i * 0.9, gz - i * 1.6, 64, 0.9 + i * 1.8, 1.6, i % 2 ? 0xb9b3a6 : 0xcfc6b4);
+  G.box(cx, 9.2, gz - 4, 66, 0.3, 9.5, 0xd2473f);
+  for (const sx of [-30, -10, 10, 30]) G.box(cx + sx, 6.8, gz - 7.8, 0.3, 4.8, 0.3, C2.dark);
+  const c = X.rect(cx - 32, gz - 8.6, cx + 32, gz + 0.8); c.tall = true; c.h = 9.4; c.col = 0xcfc6b4;
+  X.sign('COUNTY SPEEDWAY', cx, 11.2, gz - 2, [0.85, 0.2, 0.2], [1, 1, 1]);
+  // infield: a flag stand, tyre stacks, a pit lane of trailers
+  G.box(cx, 2, cz, 2.4, 4, 2.4, 0xf1efe8); G.box(cx, 4.2, cz, 3, 0.3, 3, 0x3a3744);
+  X.rect(cx - 1.2, cz - 1.2, cx + 1.2, cz + 1.2);
+  for (const sx of [-34, -26, 26, 34]) X.trailer(cx + sx, cz + 4, pick([0xd2473f, 0x3f6fa3, 0xe8902a]));
+  X.lot(cx - 2, cz + b + 30, cx + 40, cz + b + 40, 0, cz + b + 35);
+  X.W.loops.push({ pts: [[cx - 30, gz + 1.6], [cx + 30, gz + 1.6]], closed: false });
+}
+
+// --- the Starlite drive-in, down a dirt road off Lake Road --------------------------------------------------
+function driveIn() {
+  const cx = 290, sz = -840;
+  G.flat(cx, -798, 108, 86, 0.02, 0xb1a78d);
+  X.occupy(cx - 54, -842, cx + 54, -754);
+  PATCHES.push([cx - 54, -842, cx + 54, -754, '#b1a78d']);
+  for (const s of [-1, 1]) for (const k of [0, 1]) G.box(cx + s * (8 + k * 8), 6, sz - 1, 0.6, 12, 0.6, 0x8d8a94);
+  G.box(cx, 9.5, sz, 34, 13, 0.5, 0xf1efe8); G.box(cx, 9.5, sz - 0.35, 34.6, 13.6, 0.25, 0x4a4856);
+  const c = X.rect(cx - 17, sz - 1.4, cx + 17, sz + 0.4); c.tall = true; c.h = 16; c.col = 0xf1efe8;
+  X.sign('THE TIDE RISES', cx, 10, sz + 0.6, [0.12, 0.14, 0.24], [1, 0.85, 0.5]);
+  // rows of humps to park on, a speaker post at every space
+  for (let row = 0; row < 5; row++) {
+    const z = -818 + row * 11, half = 30 + row * 5;
+    G.flat(cx, z, half * 2, 1.4, 0.035, 0xa1977d);
+    for (let x = cx - half + 2; x <= cx + half - 2; x += 4.2) {
+      G.box(x, 0.6, z + 1.8, 0.12, 1.2, 0.12, C2.dark); G.box(x, 1.25, z + 1.8, 0.4, 0.32, 0.26, 0x3a3744);
+      X.circle(x, z + 1.8, 0.15);
+      X.W.parking.push({ x: x + 2.1, z: z - 1.2, yaw: 0, p: 0.3 });
+    }
+  }
+  X.bld(cx - 26, -766, 14, 8, 3.4, 0xf6f1e4, 0xd2473f, { flat: true, face: 1, sign: 'SNACK BAR', bg: [0.85, 0.2, 0.25], fg: [1, 1, 0.8], door: 0x3f6fa3, awning: 0xd2473f });
+  for (const s of [-1, 1]) G.box(312 + s * 4.6, 3, -744, 0.4, 6, 0.4, C2.dark);
+  G.box(312, 6.6, -744, 10.4, 3, 0.4, 0x2d3a52);
+  X.sign('STARLITE DRIVE-IN', 312, 6.6, -743.6, [0.15, 0.2, 0.4], [1, 0.85, 0.35]);
+  X.rect(307, -744.4, 317, -743.6);
+  X.W.loops.push({ pts: [[cx - 40, -762], [cx + 40, -762]], closed: false });
+}
+
+// --- the salvage yard: a fenced lot of wrecks, a crane, a shack ----------------------------------------------
+function salvageYard() {
+  const x0 = -272, x1 = -198, z0 = -886, z1 = -818, gate = [-252, -236];
+  G.flat((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.015, 0x9d8f74);
+  X.occupy(x0, z0, x1, z1);
+  PATCHES.push([x0, z0, x1, z1, '#9d8f74']);
+  fence([[gate[1], z1], [x1, z1], [x1, z0], [x0, z0], [x0, z1], [gate[0], z1]], 0x9aa3ad);
+  X.rect(gate[1], z1 - 0.2, x1, z1 + 0.2); X.rect(x0, z1 - 0.2, gate[0], z1 + 0.2);
+  X.rect(x0 - 0.2, z0, x0 + 0.2, z1); X.rect(x1 - 0.2, z0, x1 + 0.2, z1); X.rect(x0, z0 - 0.2, x1, z0 + 0.2);
+  const rust = [0x8a5a3a, 0x6f6a62, 0x7a4a3a, 0x5f6a72, 0x9a7a4a, 0x4f5a4a];
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
+    const x = x0 + 8 + i * 7.6 + rnd(-0.6, 0.6), z = z0 + 8 + row * 11, yaw = rnd(-0.15, 0.15), n = 1 + Math.floor(r() * 3);
+    if (row === 3 && i > 3) continue;
+    for (let k = 0; k < n; k++) { const y = 0.55 + k * 1.05; G.box(x, y, z, 2.0, 1.0, 4.4, pick(rust), yaw + rnd(-0.1, 0.1)); G.box(x, y + 0.55, z + 0.3, 1.6, 0.12, 2, 0x4a4856, yaw); }
+    X.obb(x, z, 1.1, 2.3, yaw);
+  }
+  // crushed cubes and a crane with a magnet
+  for (let i = 0; i < 9; i++) G.box(x1 - 10 + (i % 3) * 1.6, 0.75 + Math.floor(i / 3) * 1.5, z0 + 6, 1.5, 1.5, 1.5, pick(rust));
+  X.rect(x1 - 11, z0 + 5, x1 - 6, z0 + 7);
+  const kx = x1 - 10, kz = z0 + 22;
+  G.box(kx, 1.2, kz, 4, 2.4, 5, 0xe9c54a); G.box(kx, 3, kz + 1, 2, 1.6, 2, 0xe9c54a);
+  for (let t = 0; t < 12; t++) G.box(kx - t * 1.1, 3.5 + t * 0.8, kz - 1, 0.6, 0.6, 0.6, 0xe9c54a);
+  G.box(kx - 12.6, 8.2, kz - 1, 0.08, 4, 0.08, 0x3a3744); G.cyl(kx - 12.6, 5.6, kz - 1, 1.2, 0.5, 0x3a3744, 10);
+  X.rect(kx - 2, kz - 2.5, kx + 2, kz + 2.5);
+  X.bld(-212, -828, 10, 7, 3, 0x8a8070, 0x8f969f, { flat: true, face: 1, sign: 'SALVAGE', bg: [0.8, 0.6, 0.1], fg: [0.15, 0.1, 0.05], door: 0x3a3744 });
+  X.W.loops.push({ pts: [[-244, -822], [-244, -874], [-216, -874]], closed: false });
+}
+
 // --- road signs at the junctions -----------------------------------------------------------------------
 function roadSigns() {
   const S = (t, x, z) => X.sign(t, x, 2.4, z, [0.15, 0.45, 0.3], [1, 1, 1], 0);
@@ -859,6 +1162,12 @@ function roadSigns() {
   S('LAKE RD', 150, -606);
   S('COUNTY RD 12', -460, -832);
   S('RIDGE RD', -448, -868);
+  S('NORTHPORT', 292, -1030);
+  S('PALMETTO BEACH', 618, -372);
+  S('CYPRESS LANDING', -654, -190);
+  S('SPEEDWAY', -548, -884);
+  S('DRIVE-IN', 344, -700);
+  S('SALVAGE', -266, -784);
 }
 
 // --- trees, reeds and grass everywhere that isn't built on -------------------------------------------------
@@ -867,14 +1176,14 @@ function plants() {
   // pine woods: stands of tall pines with palmetto under them
   for (let i = 0; i < 40000 && pines < 2300; i++) {
     const x = rnd(300, 1060), z = rnd(-1170, -400), w = pineW(x, z);
-    if (w < 0.4 || vnoise(x / 70, z / 70) < 0.22) continue;
+    if (w < 0.4 || vnoise(x / 70, z / 70) < 0.22 || inSpot(x, z, 0.9)) continue;
     if (r() > w) continue;
     if (tree(x, z, 'pine')) { pines++; if (r() < 0.22) tree(x + rnd(-4, 4), z + rnd(-4, 4), 'palmetto'); }
   }
   // the swamp: cypress round the ponds, dead trees, reeds at the water's edge
   for (let i = 0; i < 30000 && cyp < 420; i++) {
     const x = rnd(-1130, -600), z = rnd(-380, 300);
-    if (swampW(x, z) < 0.5) continue;
+    if (swampW(x, z) < 0.5 || inSpot(x, z, 0.9)) continue;
     const f = mainF(x, z);
     if (f < 5 || f > 40) continue;
     if (tree(x, z, r() < 0.1 ? 'snag' : 'cypress')) cyp++;
@@ -890,7 +1199,7 @@ function plants() {
   // live oaks and the odd palm across the open country, palms and palmetto by the bay
   for (let i = 0; i < 20000 && oaks < 420; i++) {
     const x = rnd(-1100, 1050), z = rnd(-1160, 280);
-    if (pineW(x, z) > 0.3 || swampW(x, z) > 0.4 || groveW(x, z) > 0.2) continue;
+    if (pineW(x, z) > 0.3 || swampW(x, z) > 0.4 || groveW(x, z) > 0.2 || inSpot(x, z, 0.85)) continue;
     const cf = coastF(x, z);
     if (cf < 10) continue;
     const clump = vnoise(x / 55, z / 55);
@@ -898,7 +1207,7 @@ function plants() {
     const kind = cf < 110 ? (r() < 0.55 ? 'palm' : r() < 0.5 ? 'palmetto' : 'oak') : r() < 0.88 ? 'oak' : 'palm';
     if (tree(x, z, kind)) oaks++;
   }
-  for (let i = 0; i < 1400; i++) { const x = rnd(-1100, 1050), z = rnd(-1160, 280); if (mainF(x, z) > 10 && pineW(x, z) < 0.3) tree(x, z, 'bush'); }
+  for (let i = 0; i < 1400; i++) { const x = rnd(-1100, 1050), z = rnd(-1160, 280); if (mainF(x, z) > 10 && pineW(x, z) < 0.3 && !inSpot(x, z, 0.8)) tree(x, z, 'bush'); }
   // grass tufts, flowers and pine needles on the ground
   const C = X.C;
   for (let i = 0; i < 16000; i++) {
@@ -936,5 +1245,9 @@ export function drawMainlandMap(g, MAP, TW) {
   }
   g.putImageData(img, 0, 0);
   const X0 = (x) => (x - MAP.x0) * MAP.s, Z0 = (z) => (z - MAP.z0) * MAP.s;
-  for (const [x0, z0, x1, z1, c] of PATCHES) { g.fillStyle = c; g.fillRect(X0(x0), Z0(z0 + TW((x0 + x1) / 2)), (x1 - x0) * MAP.s, (z1 - z0) * MAP.s); }
+  for (const [x0, z0, x1, z1, c, oval] of PATCHES) {
+    g.fillStyle = c;
+    if (oval) { g.beginPath(); g.ellipse(X0((x0 + x1) / 2), Z0((z0 + z1) / 2), ((x1 - x0) / 2) * MAP.s, ((z1 - z0) / 2) * MAP.s, 0, 0, Math.PI * 2); g.fill(); }
+    else g.fillRect(X0(x0), Z0(z0 + TW((x0 + x1) / 2)), (x1 - x0) * MAP.s, (z1 - z0) * MAP.s);
+  }
 }
